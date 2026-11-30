@@ -1,0 +1,470 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name" translatable="false">Keep Alive</string>
+
+    <!-- Common strings -->
+    <string name="yes">Evet</string>
+    <string name="no">Hayır</string>
+    <string name="ok">Tamam</string>
+    <string name="save">Kaydet</string>
+    <string name="add">Ekle</string>
+    <string name="delete">Sil</string>
+    <string name="close">Kapat</string>
+    <string name="cancel">İptal</string>
+    <string name="confirm">Onayla</string>
+    <string name="back">Geri</string>
+    <string name="go_to_settings">Ayarlara Git</string>
+    <string name="permission_denied_go_to_settings_message">Bu izin şu anda \"İzin verilmedi\" olarak ayarlı olduğundan buradan istenemez. Uyarıların gönderilebilmesi için lütfen Ayarlar\'ı açıp izin verin.</string>
+    <string name="enabled">Etkin</string>
+    <string name="placeholder" translatable="false">PLACEHOLDER TEXT</string>
+
+    <!-- webhook layout strings -->
+    <string name="webhook_get" translatable="false">GET</string>
+    <string name="webhook_post" translatable="false">POST</string>
+    <string name="webhook_url_hint">Webhook URL\'si</string>
+    <string name="webhook_http_method_hint">HTTP Yöntemi</string>
+    <string name="webhook_verify_certificate_label">Sertifikayı Doğrula</string>
+    <string name="webhook_verify_certificate_warning">Uyarı: Sertifika doğrulama devre dışı bırakıldığında bağlantı araya girme saldırılarına karşı korunmaz. Bunu yalnızca güvenilir bir özel sunucuyla kullanın.</string>
+    <string name="webhook_timeout_hint">Zaman Aşımı (saniye)</string>
+    <string name="webhook_retries_hint">Yeniden Deneme Sayısı</string>
+    <string name="webhook_include_location_hint">İsteğe Konum Eklensin mi?</string>
+    <string name="webhook_headers_title">Üst Bilgiler (Headers)</string>
+    <string name="webhook_add_header_button">Üst Bilgi Ekle</string>
+    <string name="webhook_remove_header_button">Üst Bilgiyi Kaldır</string>
+    <string name="webhook_test_button">Webhook\'u Test Et</string>
+    <string name="webhook_toast_max_headers">Maksimum üst bilgi sayısına ulaşıldı (%1$s)</string>
+    <string name="webhook_dialog_title">Webhook Yapılandırması</string>
+    <string name="webhook_dialog_description">Bir Uyarı tetiklendiğinde aşağıdaki ayarlar kullanılarak bir HTTP isteği gönderilir. Varsayılan olarak isteğe başka hiçbir veri eklenmez. Etkinleştirilirse konum verileri şu biçimde gönderilir:\n{\"lat\": enlem, \"lon\": boylam, \"acc\": doğruluk, \"address\": \"adres\", \"loc_message\": \"konum mesajı\"}.</string>
+    <string name="webhook_not_configured">Yapılandırılmadı</string>
+    <string name="webhook_location_do_not_include">Ekleme</string>
+    <string name="webhook_location_body_json">Gövde - JSON</string>
+    <string name="webhook_location_body_form">Gövde - Form</string>
+    <string name="webhook_location_query_parameters">Sorgu Parametreleri</string>
+    <string name="webhook_url_empty_error">Lütfen bir webhook URL\'si girin</string>
+    <string name="webhook_url_invalid_error">URL Geçersiz</string>
+    <string name="webhook_url_invalid_error_with_url">URL Geçersiz: %1$s</string>
+    <string name="webhook_timeout_invalid_error">Geçersiz zaman aşımı değeri</string>
+    <string name="webhook_retries_invalid_error">Geçersiz yeniden deneme değeri</string>
+    <string name="webhook_timeout_max_error">Maksimum zaman aşımı: %1$s</string>
+    <string name="webhook_retries_max_error">Maksimum yeniden deneme sayısı: %1$s</string>
+    <string name="webhook_header_name">Ad</string>
+    <string name="webhook_header_value">Değer</string>
+    <string name="webhook_header_name_empty_error">Ad boş bırakılamaz</string>
+    <string name="webhook_header_name_length_error">Maksimum Ad uzunluğu: %1$s</string>
+    <string name="webhook_header_value_length_error">Maksimum Değer uzunluğu: %1$s</string>
+    <string name="webhook_header_name_invalid_error">Ad geçersiz karakterler içeriyor</string>
+    <string name="webhook_header_value_invalid_error">Değer geçersiz karakterler içeriyor</string>
+    <string name="webhook_request_success_toast_text">Başarılı! Yanıt kodu: %1$d</string>
+    <string name="webhook_request_error_code_toast_text">Başarısız! Yanıt kodu: %1$d</string>
+    <string name="webhook_request_failure_toast_text">Başarısız! Hata: %1$s</string>
+    <string name="webhook_request_success_notification_title">Keep Alive Webhook Başarılı!</string>
+    <string name="webhook_request_success_notification_text">Yanıt kodu: %1$d</string>
+    <string name="webhook_request_failure_notification_title">Keep Alive Webhook Başarısız!</string>
+    <string name="webhook_request_failure_code_notification_text">Yanıt kodu: %1$d</string>
+    <string name="webhook_request_failure_error_notification_text">Hata: %1$s</string>
+
+    <!-- action settings -->
+    <string name="action_settings">Ayarlar</string>
+    <string name="action_about">Hakkında</string>
+    <string name="action_logdisplay">Hata Ayıklama Günlükleri</string>
+    <string name="about_dialog_title">Keep Alive Hakkında</string>
+
+    <!-- wrap in CDATA so that it doesn't get interpreted as XML? -->
+    <string name="about_message_content"><![CDATA[
+    <br /><b>Sürüm:</b><br />%1$s<br /><br />
+    <b>İletişim:</b><br />dev@keep-alive.io<br /><br />
+    <b>Gizlilik Politikası:</b><br /><a href="https://keep-alive.io/privacy">keep-alive.io/privacy</a><br /><br />
+    <b>GitHub:</b><br /><a href="https://github.com/keepalivedev/KeepAlive">github.com/keepalivedev/KeepAlive</a><br /><br />
+]]></string>
+
+    <!-- item_phone_number content descriptions that are set based on the item position -->
+    <string name="enable_switch_enabled_content_desc">%1$s. Kayıt Etkin</string>
+    <string name="location_switch_enabled_content_desc">%1$s. Kayıt Konumu Etkin</string>
+    <string name="main_scroll_view_content_description">Kaydırılabilir Ana Sayfa</string>
+
+    <!-- app hibernation/restriction stuff -->
+    <string name="hibernation_dialog_title">Uygulama Kısıtlamasını Devre Dışı Bırak</string>
+    <string name="hibernation_dialog_message"><![CDATA[Android artık yakın zamanda kullanılmayan uygulamaların izinlerini otomatik olarak kaldırmaktadır. Keep Alive, ayarlar yapılandırıldıktan sonra başka bir etkileşim gerektirmez ve izinleri iptal edilebilir.<br/><br/>İzinlerin iptal edilmemesini sağlamak için lütfen Keep Alive uygulaması için <b>\'Kullanılmıyorsa uygulamayı yönet\'</b> seçeneğini devre dışı bırakın.]]></string>
+    <string name="hibernation_dialog_message_api32"><![CDATA[Android artık yakın zamanda kullanılmayan uygulamaların izinlerini otomatik olarak kaldırmaktadır. Keep Alive, ayarlar yapılandırıldıktan sonra başka bir etkileşim gerektirmez ve izinleri iptal edilebilir.<br/><br/>İzinlerin iptal edilmemesini sağlamak için lütfen Keep Alive uygulaması için <b>\'Kullanılmıyorsa uygulama etkinliğini duraklat\'</b> seçeneğini devre dışı bırakın.]]></string>
+    <string name="hibernation_dialog_message_api30"><![CDATA[Android artık yakın zamanda kullanılmayan uygulamaların izinlerini otomatik olarak kaldırmaktadır. Keep Alive, ayarlar yapılandırıldıktan sonra bir Uyarı tetiklenmediği sürece başka bir etkileşim gerektirmez ve izinleri iptal edilebilir.<br/><br/>İzinlerin iptal edilmemesini sağlamak için lütfen Keep Alive\'ın <b>İzinler</b> bölümüne gidin ve <b>\'Uygulama kullanılmıyorsa izinleri kaldır\'</b> seçeneğini devre dışı bırakın.]]></string>
+    <string name="hibernation_dialog_message_api31"><![CDATA[Android artık yakın zamanda kullanılmayan uygulamaların izinlerini otomatik olarak kaldırmaktadır. Keep Alive, ayarlar yapılandırıldıktan sonra bir Uyarı tetiklenmediği sürece başka bir etkileşim gerektirmez ve izinleri iptal edilebilir.<br/><br/>İzinlerin iptal edilmemesini sağlamak için lütfen Keep Alive uygulaması için <b>\'İzinleri kaldır ve yer aç\'</b> seçeneğini devre dışı bırakın.]]></string>
+    <string name="hibernation_dialog_message_api_backport"><![CDATA[Android artık yakın zamanda kullanılmayan uygulamaların izinlerini otomatik olarak kaldırmaktadır. Keep Alive, ayarlar yapılandırıldıktan sonra bir Uyarı tetiklenmediği sürece başka bir etkileşim gerektirmez ve izinleri iptal edilebilir.<br/><br/>İzinlerin iptal edilmemesini sağlamak için lütfen <b>\'Uygulama kullanılmıyorsa izinleri kaldır\'</b> seçeneğini devre dışı bırakın.]]></string>
+
+    <!-- MainActivity textview and button messages -->
+    <string name="monitoring_active_message">Son etkinlik algılanma zamanı: %1$s\nBir sonraki etkinlik kontrolü: %2$s</string>
+    <string name="countdown_format_hours_minutes">%1$s sa %2$s dk</string>
+    <string name="countdown_format_minutes">%1$s dk</string>
+    <string name="monitoring_active_title">İzleme Etkin</string>
+    <string name="monitoring_impaired_title">İzleme Etkin\nAncak Kesintiye Uğrayabilir</string>
+    <string name="monitoring_inactive_message">İzleme etkin değil.\nYeniden başlatmak için düğmeye dokunun.</string>
+    <string name="monitoring_disabled_title">İzleme Devre Dışı</string>
+    <string name="monitoring_disabled_message">Etkinleştirmek için Ayarlar\'ı kullanın</string>
+    <string name="monitoring_no_activity_detected_title">İzleme Mümkün Değil</string>
+    <string name="monitoring_permissions_required_title">İzinler Gerekli</string>
+    <string name="monitoring_no_activity_detected_message">İzleme etkin ancak son %1$s saat içinde hiçbir etkinlik algılanmadı. Lütfen bir kilit ekranınızın etkin olduğundan ve Kullanım erişimi izinlerini verdiğinizden emin olun.</string>
+    <string name="monitoring_no_recipient_title">Uyarı Alıcısı Yok</string>
+    <string name="monitoring_no_recipient_message">İzleme çalışıyor ancak etkin bir acil durum kişisi yok, bu nedenle Uyarı gönderilemez. Lütfen Ayarlar\'dan bir acil durum kişisi ekleyin veya etkinleştirin.</string>
+    <string name="monitoring_location_disabled_title">Konum Hizmetleri Kapalı</string>
+    <string name="monitoring_location_disabled_message">İzleme çalışıyor ancak konum hizmetleri kapalı olduğu için Uyarılar konumunuzu içeremez. Lütfen cihaz Ayarları\'ndan konumu açın veya acil durum kişileriniz için \"Konum Bilgisini Ekle\" seçeneğini devre dışı bırakın.</string>
+    <string name="monitoring_background_restricted_message">Keep Alive için arka plan etkinliği kısıtlanmış; bu nedenle etkinlik kontrolleri gecikebilir veya hiç çalışmayabilir ve Uyarılar gönderilmeyebilir. Lütfen aşağıdaki düğmeye dokunun ve Pil kullanımını \"Kısıtlanmamış\" veya \"Optimize edilmiş\" olarak ayarlayın.</string>
+    <string name="monitoring_secondary_user_message">Keep Alive ikincil bir kullanıcı profiline yüklenmiş. Yeniden başlatma sonrasında siz tekrar bu profile geçene kadar çalışamaz; bu nedenle o zamana kadar Uyarı gönderilemez.</string>
+    <string name="monitoring_permissions_required_message">İzleme etkin ancak tüm izinler verilmemiş. Lütfen aşağıdaki \"İzinleri Ver\" düğmesine dokunun.</string>
+    <string name="monitoring_sms_permission_required_title">SMS İzni Gerekli</string>
+    <string name="monitoring_sms_permission_required_message">İzleme etkin ancak Keep Alive\'ın SMS göndermesine izin verilmediği için SMS Uyarısı gönderilemiyor. Lütfen aşağıdaki \"İzinleri Ver\" düğmesine dokunun.</string>
+    <string name="alarm_message_too_long_message">Mesaj 160 karakterden uzun olamaz.</string>
+    <string name="phone_number_invalid_message">Lütfen geçerli bir telefon numarası girin.</string>
+    <string name="time_period_too_short_message">En az 0,17 saat (10 dakika) olmalıdır.</string>
+    <string name="time_period_too_long_message">En fazla 168 saat (7 gün) olmalıdır.</string>
+    <string name="followup_period_too_short_message">En az 10 dakika olmalıdır.</string>
+    <string name="followup_period_too_long_message">En fazla 10080 dakika (7 gün) olmalıdır.</string>
+    <string name="followup_period_whole_minutes_message">Dakika tam sayı olmalıdır.</string>
+    <string name="time_period_too_many_decimals_message">Saat en fazla 2 ondalık basamağa sahip olabilir.</string>
+    <string name="test_phone_call_message">Şu numaraya telefon araması yapılacaktır:\n%1$s</string>
+    <string name="test_sms_message">Şu numaralara SMS mesajları gönderilecektir:\n%1$s</string>
+    <string name="test_sms_message_one">Şu numaraya SMS mesajı gönderilecektir:\n%1$s</string>
+    <string name="unable_to_send_sms_message">SMS gönderilemiyor\nLütfen etkin bir SIM kartınız olduğunu doğrulayın</string>
+    <string name="no_configured_contacts_message">Hiçbir Acil Durum Kişisi yapılandırılmadı</string>
+    <string name="permissions_button_text">İzinleri Ver</string>
+    <string name="restart_monitoring_button_text">İzlemeyi Yeniden Başlat</string>
+    <string name="check_app_restrictions_button_text">Uygulama Kısıtlamalarını Devre Dışı Bırak</string>
+    <string name="test_sms_alert_button_text">Test Uyarısı SMS\'i</string>
+    <string name="test_phone_alert_button_text">Test Uyarısı Araması</string>
+    <string name="test_alert_confirmation_title">SMS Test Uyarısını Onayla</string>
+    <string name="test_alert_switch_include_warning_text">Uyarı Mesajı Ekle</string>
+    <string name="test_sms_configured_contacts_message">Bu işlem yapılandırılmış acil durum kişilerinize bir test SMS uyarısı gönderecektir: %1$s.</string>
+    <plurals name="test_alert_confirmation_message_with_count">
+        <item quantity="one"><![CDATA[Toplam <b>%1$d</b> adet SMS gönderilecek. Devam etmek istiyor musunuz?]]></item>
+        <item quantity="other"><![CDATA[Toplam <b>%1$d</b> adet SMS gönderilecek. Devam etmek istiyor musunuz?]]></item>
+    </plurals>
+    <string name="test_alert_sms_default_message">Aşağıdaki mesajlar Keep Alive uygulamasından gönderilen bir testtir. Lütfen aldığınızı onaylayın!</string>
+
+    <!-- notification strings -->
+    <string name="default_notification_channel_title">Uyarı Bildirimleri</string>
+    <string name="silent_prompt_notification_channel_title">Orada mısınız? İstemleri (bildirim sesi yok)</string>
+    <string name="sms_sent_notification_channel_title">Gönderilen SMS Bildirimleri</string>
+    <string name="call_sent_notification_channel_title">Yapılan Arama Bildirimleri</string>
+    <string name="webhook_sent_notification_channel_title">Gönderilen Webhook Bildirimleri</string>
+    <string name="alert_service_notification_channel_title">Uyarı Hizmeti Bildirimleri</string>
+    <string name="default_notification_channel_description">Orada mısınız? İstemleri</string>
+    <string name="silent_prompt_notification_channel_description">Keep Alive alarm sesini kendisi çalarken kullanılır</string>
+    <string name="sms_sent_notification_channel_description">Bir SMS uyarısı tetiklendiğinde gönderilir</string>
+    <string name="call_sent_notification_channel_description">Bir Telefon Araması uyarısı tetiklendiğinde gönderilir</string>
+    <string name="webhook_sent_notification_channel_description">Bir Webhook uyarısı tetiklendiğinde gönderilir</string>
+    <string name="alert_service_notification_channel_description">Bir Uyarı gönderilirken gösterilir</string>
+    <string name="activity_notification_message">İyi olmanıza sevindik! Uyarı iptal ediliyor.</string>
+    <string name="initial_check_notification_title">Hâlâ orada mısınız?</string>
+    <string name="overlay_countdown_format">Uyarı %1$d:%2$02d içinde gönderilecek</string>
+    <string name="initial_check_notification_text">İyi olduğunuzu onaylamak için buraya dokunun. Aksi takdirde %1$s dakika içinde bir uyarı gönderilecektir. Sesi susturmak yanıt olarak sayılmaz.</string>
+    <string name="alert_notification_title">Keep Alive Uyarısı tetiklendi!</string>
+    <string name="call_alert_notification_text">Acil durum kişinize telefon araması yapıldı: %1$s</string>
+    <string name="sms_alert_notification_text">Acil durum kişilerinize bir SMS gönderildi!</string>
+    <string name="sms_alert_failure_notification_title">SMS Uyarısı gönderilemedi</string>
+    <string name="sms_alert_failure_notification_text">Uyarı SMS\'i gönderilmeye çalışılırken hata oluştu</string>
+    <string name="sms_alert_failure_notification_text_with_error">Uyarı SMS\'i gönderilmeye çalışılırken hata oluştu: %1$s</string>
+    <string name="sms_service_failure_notification_title">Uyarı SMS\'i gönderilemiyor</string>
+    <string name="sms_service_failure_notification_text">Uyarı SMS\'i gönderilmeye çalışılırken hata oluştu, lütfen etkin bir SIM kartınız olduğunu doğrulayın</string>
+    <string name="sms_permission_revoked_notification_title">SMS izni verilmemiş!</string>
+    <string name="sms_permission_revoked_notification_text">Keep Alive SMS Uyarıları gönderemiyor. Uygulamayı açıp SMS iznini vermek için buraya dokunun.</string>
+    <string name="background_restricted_notification_title">Arka plan etkinliği kısıtlı!</string>
+    <string name="background_restricted_notification_text">Keep Alive etkinlik kontrollerini çalıştıramayabilir veya Uyarı gönderemeyebilir. Uygulamayı açıp arka plan etkinliğine izin vermek için buraya dokunun.</string>
+    <string name="alert_service_notification_title">Uyarı Gönderiliyor…</string>
+    <string name="alert_service_notification_message">Yapılandırılmış kişilerinize uyarı(lar) gönderiliyor, lütfen bekleyin.</string>
+    <string name="alarm_service_notification_text">İyi olduğunuzu onaylayana kadar alarm çalar.</string>
+
+    <!-- alert location strings -->
+    <string name="location_invalid_message">Konum belirlenemiyor.</string>
+    <string name="geocode_invalid_message">Konum adrese dönüştürülemiyor. GPS koordinatları: (%1$s, %2$s). Doğruluk (m): %3$s.</string>
+    <string name="geocode_valid_message">GPS Koordinatları: (%1$s, %2$s). Doğruluk (m): %3$s. Olası adres: %4$s</string>
+
+    <!-- Preference Titles -->
+    <string name="main_header">Ana Ayarlar</string>
+    <string name="contact_header">Acil Durum İletişim Numaraları</string>
+
+    <!-- SMS settings layout text view strings, some are just placeholders -->
+    <string name="phone_number_title">Telefon Numarası</string>
+    <string name="alert_message_title">Uyarı Mesajı</string>
+    <string name="include_location_title">Konumu Ekle</string>
+    <string name="sample_alert_message">Örnek Uyarı Mesajı</string>
+    <string name="include_location_information">Konum Bilgisini Ekle</string>
+    <string name="phone_number_hint">Telefon Numarası Girin</string>
+    <string name="contact_label_title">Ad veya Yakınlık Derecesi (İsteğe Bağlı)</string>
+    <string name="contact_label_hint">Örneğin: Kızım</string>
+    <string name="alert_message_hint">Uyarı Mesajı Girin</string>
+    <string name="delete_phone_number_dialog_title">Acil Durum Kişisini Sil</string>
+    <string name="delete_phone_number_dialog_description">Bu kaydı silmek istediğinizden emin misiniz?</string>
+
+    <!-- rest period dialog strings -->
+    <string name="rest_period_dialog_title">Dinlenme Süresini Yapılandır</string>
+    <string name="rest_period_dialog_message">Hareketsizliğin sayılmayacağı bir zaman aralığı belirleyin. Örneğin, \'İstem Öncesi Hareketsizlik Saati\' 6 saat ve Dinlenme Süresi 22:00 – 06:00 olarak ayarlanırsa, cihaz son olarak 18:00\'de kullanıldığında \'Orada mısınız?\' kontrolü saat 08:00\'e kadar gönderilmez.\n\nNOT: \'Orada mısınız?\' kontrolü bir dinlenme süresinin başlangıcından ÖNCE gönderildiyse, dinlenme süresi sırasında yine de bir uyarı gönderilebilir.</string>
+    <string name="rest_period_dialog_time_zone_message"><![CDATA[Saatler sistemin varsayılan saat dilimini kullanır: <b>%1$s</b>]]></string>
+    <string name="rest_period_not_set_message">Ayarlanmadı</string>
+    <string name="rest_period_start_time">Başlangıç Saati</string>
+    <string name="rest_period_end_time">Bitiş Saati</string>
+    <string name="rest_period_invalid_range_message">Başlangıç ve Bitiş saatleri aynı olamaz</string>
+
+    <!-- Main Settings -->
+    <string name="enabled_title">İzleme Etkin</string>
+    <string name="auto_restart_title">Uyarıdan Sonra İzlemeyi Otomatik Yeniden Başlat</string>
+    <string name="debug_logging_title">Hata Ayıklama Günlüğü</string>
+    <string name="time_period_title">İstem Öncesi Hareketsizlik Saati</string>
+    <string name="time_period_description">Size \'Orada mısınız?\' bildirimi gönderilmeden önceki hareketsizlik saati sayısı.</string>
+    <string name="followup_time_period_title">Onay İçin Beklenecek Dakika</string>
+    <string name="exact_alarm_toggle_title">Tam Alarm Zamanlamasını Kullan</string>
+    <string name="exact_alarm_status_exact">Tam Alarm Zamanlaması: Etkin</string>
+    <string name="exact_alarm_status_inexact">Tam Alarm Zamanlaması: Devre Dışı</string>
+    <string name="exact_alarm_note">NOT: Bu zamanlama kesin değildir ve sistem bu bildirimi 1 saate kadar geciktirebilir.\n\nKesin kontroller gerekiyorsa aşağıdan \'Tam Alarm Zamanlamasını Kullan\' seçeneğini etkinleştirin; bu durum pil kullanımını biraz artırabilir.</string>
+    <string name="rest_period_title">Dinlenme Süresi Zaman Aralığı</string>
+    <string name="followup_time_period_description">\'Orada mısınız?\' bildirimi gönderildikten sonra Acil Durum Kişilerinize bir Uyarı gönderilmeden önce beklenecek dakika sayısı</string>
+    <string name="contact_phone_title">Aranacak Telefon Numarası (İsteğe Bağlı)</string>
+    <string name="add_sms_contact_button_text">SMS Acil Durum Kişisi Ekle</string>
+    <string name="contact_phone_description">Bir Uyarı tetiklendiğinde, hoparlör açık olarak bu telefon numarasına bir telefon araması yapılacaktır.\n\nArka plandan telefon araması yapılabilmesi için ek izinlerin gerektiğini lütfen unutmayın.</string>
+    <string name="default_alert_message">Otomatik uyarı: Telefonumu bir süredir kullanmadım ve yardıma ihtiyacım olabilir. Lütfen benimle iletişime geçmeyi deneyin ve ulaşamazsanız durumumu kontrol edin.</string>
+    <string name="default_alert_message_alt">Merhaba, önümüzdeki 24 saat içinde seninle iletişime geçmezsem ne yapman gerektiğini biliyorsun.</string>
+    <string name="add_emergency_contact_title">Acil Durum Kişisi Ekle</string>
+    <string name="edit_emergency_contact_title">Acil Durum Kişisini Düzenle</string>
+    <string name="webhook_title">Uyarı Webhook\'u</string>
+
+    <!-- Monitored Apps strings -->
+    <string name="monitored_apps_title">İzleme Yöntemi</string>
+    <string name="monitored_apps_device_lock_unlock">Cihaz Kilitleme/Kilit Açma</string>
+    <string name="monitored_apps_dialog_title">Cihazınızda 1 veya daha fazla uygulama seçin</string>
+    <string name="monitored_apps_dialog_message">Cihazınızla en son ne zaman etkileşim kurulduğunu belirlemek için seçilen uygulamaların kullanımı esas alınacaktır. Cihaz Kilitleme/Kilit Açma yöntemine geri dönmek için \'Sil\'e basın.</string>
+    <string name="monitored_apps_chosen_title">Seçilen Uygulama(lar)</string>
+    <string name="monitored_apps_usage_history_message">Bu olaylar her zaman kullanıcı etkinliğinin bir sonucu olmayabilir. Bu uygulamayı seçmeden önce lütfen bunları dikkatlice inceleyin.</string>
+    <string name="monitored_apps_recently_used_title">Son Kullanılan Uygulamalar (Son 72 Saat)</string>
+    <string name="monitored_apps_not_configured_title">İzleme Yöntemi Yapılandırılmadı</string>
+    <string name="monitored_apps_not_configured_message">Cihazınız Android 8 veya daha eski bir sürümünü çalıştırıyor. Keep Alive\'ı kullanabilmek için öncelikle etkinlik izlemesinde kullanılacak diğer uygulamaları seçmelisiniz. Yapılandırmak için lütfen İzleme Yöntemi ayarına tıklayın.</string>
+    <string name="monitored_apps_warning_dialog_title">Uygulama İzleme</string>
+    <string name="monitored_apps_warning_dialog_message">Bu özellik geliştirme aşamasındadır ve davranış seçilen uygulamalara göre değişiklik gösterebilir. Keep Alive, uygulamalardan gelen ve her zaman kullanıcı etkileşimi sonucu oluşmayan bir MOVE_TO_FOREGROUND olayı arar. Alarm, Telefon veya Medya uygulamaları gibi cihazınızı uyandırabilecek uygulamalar kullanılmamalıdır.</string>
+    <string name="monitored_apps_warning_dialog_message_alt">\n\nNOT: Bu cihaz Android 9 veya sonraki bir sürümünü çalıştırıyor; Uygulama İzleme yerine cihaz kilitleme/kilit açma olaylarının kullanılması şiddetle tavsiye edilir.</string>
+    <string name="monitored_apps_view_history_text">Geçmişi Görüntüle</string>
+    <string name="monitored_apps_view_history_title">Uygulama Geçmişi: %1$s</string>
+    <string name="monitored_apps_history_date_header">Kullanım Zamanı</string>
+    <string name="monitored_apps_history_name_header">Etkinlik Adı</string>
+    <string name="monitored_apps_no_usage_stats_permissions_dialog_title">İzinler Gerekli</string>
+    <string name="monitored_apps_no_usage_stats_permissions_dialog_message">Bu ayarı yapılandırmak için öncelikle Kullanım İstatistikleri iznini vermelisiniz. Lütfen ana sayfaya dönmek için geri düğmesine tıklayın ve \'İzinleri Ver\' düğmesine dokunun. </string>
+
+    <!-- Log Display strings -->
+    <string name="log_display_increase_size_button_text">Boyut +</string>
+    <string name="log_display_decrease_size_button_text">Boyut -</string>
+    <string name="log_display_copy_button_text">Kopyala</string>
+    <string name="log_display_copy_button_toast">Metin Kopyalandı</string>
+    <string name="log_display_delete_dialog_title">Günlükler Silinsin mi?</string>
+    <string name="log_display_delete_dialog_message">Kaydedilmiş tüm günlükleri silmek istediğinizden emin misiniz?</string>
+
+    <!-- SEND_SMS Permission -->
+    <string name="permission_send_sms_title">İzin Gerekli: SMS Mesajları Gönderme</string>
+    <string name="permission_send_sms_description">Bir Uyarı tetiklendiğinde birincil bildirim yöntemi olarak SMS kullanılır.</string>
+
+    <!-- CALL_PHONE Permission -->
+    <string name="permission_call_phone_title">İzin Gerekli: Telefon Araması Yapma</string>
+    <string name="permission_call_phone_description">Telefon araması yapılabilmesini gerektiren bir Acil Durum Kişisi Aranacak Telefon Numarası sağlandı.</string>
+
+    <!-- READ_PHONE_STATE Permission -->
+    <string name="permission_read_phone_state_title">İzin Gerekli: Telefon Aramalarını Yönetme</string>
+    <string name="permission_read_phone_state_description">Android 8\'deki bir hata nedeniyle SMS gönderebilmek için Telefon Aramalarını Yönetme izni gereklidir.</string>
+
+    <!-- USAGE_ACCESS_SETTINGS Permission -->
+    <string name="permission_usage_access_title">İzin Gerekli: Kullanım Erişim İstatistikleri</string>
+    <string name="permission_usage_access_description">Cihazınızın en son ne zaman kullanıldığını belirlemek için Kullanım Erişim İstatistikleri adlı özel bir izin gereklidir.\n\nLütfen Keep Alive uygulaması için bu izni etkinleştirin.</string>
+
+    <!-- MANAGE_OVERLAY_PERMISSION Permission -->
+    <string name="permission_manage_overlay_title">İzin Gerekli: Diğer Uygulamaların Üzerinde Gösterme</string>
+    <string name="permission_manage_overlay_description">Diğer Uygulamaların Üzerinde Gösterme izni şu işlemler için gereklidir:\n\n• Yanlış pozitif bir uyarının gönderilmesini önlemeye yardımcı olmak amacıyla \'Orada mısınız?\' kontrolü tetiklendiğinde diğer uygulamaların üzerinde tam ekran bir istem göstermek.\n\n• Bir Aranacak Telefon Numarası yapılandırıldığında arka plandan telefon araması yapmak.\n\nLütfen cihaz ayarlarınızdan Keep Alive uygulaması için Diğer Uygulamaların Üzerinde Gösterme iznini etkinleştirin.</string>
+
+    <!-- ACCESS_FINE_LOCATION Permission -->
+    <string name="permission_access_fine_location_title">İzin Gerekli: Tam Konuma Erişim</string>
+    <string name="permission_access_fine_location_description">\'Konum Bilgisini Ekle\' etkinleştirilmiş; bu da acil durum kişinizin sizi bulmasına yardımcı olabilmesi için mümkün olduğunca doğru şekilde kesin konum bilgisi almayı gerektirir.</string>
+
+    <!-- POST_NOTIFICATIONS Permission (For TIRAMISU and above) -->
+    <string name="permission_post_notifications_title">İzin Gerekli: Bildirim Gönderme</string>
+    <string name="permission_post_notifications_description">Bildirimler yalnızca bir Uyarı tetiklendiğinde gönderilir</string>
+
+    <!-- ACCESS_BACKGROUND_LOCATION Permission (For Q and above) -->
+    <string name="permission_access_background_location_title">İzin Gerekli: Arka Planda Konuma Erişim</string>
+    <string name="permission_access_background_location_description">\'Konum Bilgisini Ekle\' etkinleştirilmiş; bu da arka planda çalışırken konum bilgisi almayı gerektirir. Konum yalnızca bir Uyarı tetiklendiğinde alınır ve bu durum yalnızca uygulama arka plandayken ve cihaz boştayken gerçekleşmelidir. Lütfen cihaz ayarlarınızda \'Her zaman izin ver\' seçeneğini belirleyerek Keep Alive uygulaması için bu izni etkinleştirin.</string>
+
+    <!-- REQUEST_SCHEDULE_EXACT_ALARM Permission (For S and above) -->
+    <string name="permission_schedule_alarms_title">İzin Gerekli: Alarm Planlama</string>
+    <string name="permission_schedule_alarms_description">Cihazınız uyku veya Rahatsız Etmeyin modundayken bile Uyarının tetiklenebilmesi için alarm planlama izni gereklidir.\n\nLütfen cihaz ayarlarınızda KeepAlive uygulaması için bu izni etkinleştirin.</string>
+
+    <!-- USE_FULL_SCREEN_INTENT special access (API 34 and above) -->
+    <string name="permission_full_screen_intent_title">İzin Gerekli: Tam Ekran Bildirimler</string>
+    <string name="permission_full_screen_intent_description">Telefonunuz kilitliyken gözden kaçmaması amacıyla kilit ekranında \'Orada mısınız?\' kontrolünü göstermek için tam ekran bildirimler gereklidir.\n\nLütfen bir sonraki ekranda Keep Alive uygulaması için \'Tam ekran bildirimler\' seçeneğini etkinleştirin.</string>
+
+    <!-- AreYouThereActivity.kt -->
+    <string name="debug_log_full_screen_prompt_shown">Kilit ekranı üzerinde tam ekran Orada mısınız? istemi gösterildi</string>
+    <string name="debug_log_full_screen_prompt_acknowledged">Tam ekran Orada mısınız? istemi onaylandı</string>
+    <string name="debug_log_prompt_paused_for_call">Telefon görüşmesi devam ediyor, bitene kadar Orada mısınız? istemi gizlendi ve susturuldu</string>
+    <string name="debug_log_prompt_back_after_call">Bir telefon görüşmesi için duraklatıldıktan sonra Orada mısınız? istemi tekrar gösteriliyor</string>
+    <string name="debug_log_prompt_answered_by_unlock">Orada mısınız? isteminden sonra telefonun kilidi açıldı, yanıt olarak kabul ediliyor</string>
+    <string name="debug_log_alarm_started">Orada mısınız? alarmı çalıyor</string>
+    <string name="debug_log_alarm_failed">Orada mısınız? alarmı çalınamadı, bunun yerine bildirim sesi kullanılıyor: %1$s</string>
+
+    <!-- AlertFunctions.kt -->
+    <string name="debug_log_doing_alert_check">Periyodik kontrol yapılıyor, alarm aşaması: %1$s</string>
+    <string name="debug_log_sending_alert_sms">Uyarı SMS\'i gönderiliyor!</string>
+    <string name="debug_log_getting_sms_manager_with_sub_id">context.getSystemService ve abonelik kimliği %1$d ile SMS yöneticisi alınıyor</string>
+    <string name="debug_log_getting_sms_manager_with_context">context.getSystemService ile SMS yöneticisi alınıyor</string>
+    <string name="debug_log_getting_default_sms_manager">Varsayılan SMS yöneticisi alınıyor</string>
+    <string name="debug_log_getting_default_sms_manager_for_sub_id">%1$d abonelik kimliği için varsayılan SMS yöneticisi alınıyor</string>
+    <string name="debug_log_exception_while_getting_sms_manager">SMS yöneticisi alınırken istisna oluştu: %1$s</string>
+    <string name="debug_log_failed_getting_sms_manager">SMS yöneticisi alınamadı?!</string>
+    <string name="debug_log_sending_text_message_to">Şu numaraya kısa mesaj gönderiliyor: %1$s</string>
+    <string name="debug_log_sending_multipart_sms">%1$d parçalı çok parçalı SMS mesajı gönderiliyor</string>
+    <string name="debug_log_sending_single_sms">Tek parça SMS mesajı gönderiliyor</string>
+    <string name="debug_log_splitting_sms_without_android">Android SMS mesajını bölemediği için bunun yerine %1$d parçaya bölündü</string>
+    <string name="debug_log_failed_sending_sms">%1$s numarasına SMS mesajı gönderilemedi!? %2$s</string>
+    <string name="debug_log_sms_phone_blank">SMS telefon numarası boştu?!</string>
+    <string name="debug_log_sending_location_message_to">Şu numaraya konum mesajı gönderiliyor: %1$s</string>
+    <string name="debug_log_failed_sending_location_sms">%1$s numarasına konum SMS mesajı gönderilemedi!?</string>
+    <string name="debug_log_placing_alert_phone_call">%1$s numarasına Uyarı telefon araması yapılıyor</string>
+    <string name="debug_log_no_call_phone_permission">Arama yapılamıyor, izinler yok mu?!</string>
+    <string name="debug_log_checking_for_activity">yerel saatle %1$s itibarıyla etkinlik kontrol ediliyor</string>
+    <string name="debug_log_checking_for_system_events">Sistem kilitleme/kilit açma olayları kontrol ediliyor</string>
+    <string name="debug_log_failed_getting_last_phone_activity">Son telefon etkinliği alınamadı?!</string>
+    <string name="debug_log_no_events_sending_notification">son %1$.2f saat içinde hiçbir olay bulunamadı, Orada mısınız? bildirimi gönderiliyor</string>
+    <string name="debug_log_sending_alert">Uyarı gönderiliyor!</string>
+    <string name="debug_log_last_device_activity">Son kullanım olayı %2$s kaynaklı %1$s idi (%3$s UTC)</string>
+    <string name="debug_log_location_power_mode_warning">Konum güç tasarrufu modu konum almamızı engelleyebilir: %1$s</string>
+    <string name="debug_log_power_and_idle_status">Güç tasarrufu modunda mı? %1$b. Cihaz boşta mı? %2$b</string>
+    <string name="debug_log_failed_registering_sms_sent_receiver">SMS Gönderildi alıcısı kaydedilemedi.</string>
+    <string name="debug_log_failed_getting_sms_sub_id">Varsayılan SMS abonelik kimliği alınamadı.</string>
+    <string name="debug_log_alert_service_start">Uyarı Hizmeti Başlatılıyor</string>
+    <string name="debug_log_alert_service_stop">Uyarı Hizmeti Durduruluyor</string>
+    <string name="debug_log_alert_service_error">Uyarı Hizmetinde hata oluştu: %1$s</string>
+    <string name="debug_log_failed_to_start_alert_service">AlertService başlatılamadı: %1$s</string>
+    <string name="debug_log_auto_restart_monitoring">İzlemeyi Otomatik Yeniden Başlat etkin, alarm yeniden başlatılıyor…</string>
+    <string name="debug_log_sending_warning_sms">%1$s numarasına uyarı SMS\'i gönderiliyor</string>
+
+    <!-- AppController.kt -->
+    <string name="debug_log_starting_up">KeepAlive başlatılıyor!</string>
+
+    <!-- UtilityFunctions.kt -->
+    <string name="debug_log_failed_getting_alarm_manager">AlarmManager alınamadı?!</string>
+    <string name="debug_log_setting_periodic_alarm">Yaklaşık %1$s UTC için yeni periyodik alarm ayarlanıyor</string>
+    <string name="debug_log_setting_periodic_exact_alarm">%1$s UTC için yeni periyodik tam alarm ayarlanıyor</string>
+    <string name="debug_log_setting_final_exact_alarm">%1$s UTC\'de çalacak son tam alarm ayarlanıyor</string>
+    <string name="debug_log_unable_to_set_exact_alarm">Tam alarm ayarlanamıyor?! %1$s UTC\'de çalacak normal son alarm ayarlanıyor</string>
+    <string name="debug_log_api_22_unable_to_set_exact_alarm">Bu API 22 ancak tam alarm ayarlayamadık?!</string>
+
+    <!-- LogDisplayActivity.kt -->
+    <string name="debug_log_log_display_activity_started">Hata Ayıklama Günlüğü Görüntüleme Etkinliği başlatıldı</string>
+    <string name="debug_log_logs_deleted">Hata ayıklama günlükleri silindi</string>
+    <string name="debug_log_logs_copied_to_clipboard">Hata ayıklama günlükleri panoya kopyalandı</string>
+
+    <!-- LocationHelperBase.kt -->
+    <string name="debug_log_timeout_reached_getting_location">Konum alınırken zaman aşımına ulaşıldı?!</string>
+    <string name="debug_log_attempting_to_get_location">Konum alınmaya çalışılıyor…</string>
+    <string name="debug_log_device_idle_not_getting_current_location">Cihaz boşta modunda, geçerli konum alınmıyor</string>
+    <string name="debug_log_no_location_permission_executing_callback">Konum izni yok, geri çağırma çalıştırılıyor</string>
+    <string name="debug_log_location_services_disabled">Konum hizmetleri kapalı, konum belirlenemiyor</string>
+    <string name="debug_log_failed_getting_current_location">Geçerli konum alınamadı?!</string>
+    <string name="debug_log_geocoding_timeout_reached">Zaman aşımına ulaşıldı, locationString: %1$s</string>
+    <string name="debug_log_failed_geocoding_gps_coordinates">GPS koordinatları adrese dönüştürülemedi?!</string>
+    <string name="debug_log_no_address_results">Adres sonucu yok</string>
+    <string name="debug_log_location_helper_init_error">GPS veya ağ sağlayıcısı kontrol edilirken hata oluştu</string>
+
+    <!-- LocationHelper.kt -->
+    <string name="debug_log_attempting_to_get_last_location">lastLocation alınmaya çalışılıyor…</string>
+    <string name="debug_log_best_last_known_location">en iyi lastKnownLocation, %2$f doğrulukla %1$s sağlayıcısından</string>
+    <string name="debug_log_unable_to_determine_location">Konum belirlenemiyor</string>
+    <string name="debug_log_failed_getting_last_location">Son konum alınırken başarısız oldu:</string>
+    <string name="debug_log_unable_to_get_current_location">Geçerli konum alınamıyor</string>
+    <string name="debug_log_location_timeout_reached">Zaman aşımına ulaşıldı</string>
+    <string name="debug_log_timeout_reached_getting_location_from_google_play">Google Play\'den konum alınırken zaman aşımına ulaşıldı?!</string>
+    <string name="debug_log_failed_getting_location_from_source">%1$s konumu alınmaya çalışılırken başarısız oldu</string>
+
+    <!-- MainActivity.kt -->
+    <string name="debug_log_no_alarm_or_monitoring_disabled">Alarm bulunamadı veya izleme devre dışı</string>
+    <string name="debug_log_no_events_found_lock_screen">Hiçbir olay bulunamadı, kilit ekranı olmayabilir mi?</string>
+    <string name="debug_log_no_alert_channel">İzleme etkin ancak hiçbir uyarı alıcısı yapılandırılmamış!</string>
+    <string name="debug_log_no_active_alarm_showing_restart_button">Etkin alarm bulunamadı, yeniden başlatma düğmesi gösteriliyor</string>
+    <string name="debug_log_failed_getting_sms_manager_disable_button">SMS yöneticisi alınamadı mı? SMS test düğmesi devre dışı bırakılıyor</string>
+    <string name="debug_log_current_alarm_time">Geçerli alarm yerel saatle %1$s için ayarlandı</string>
+    <string name="debug_log_direct_boot_notification_pending_app_open">Uygulama açıldığında Doğrudan Önyükleme bildirimi hâlâ beklemedeydi — onaylanıyor</string>
+
+    <!-- PermissionManager.kt -->
+    <string name="debug_log_still_need_some_permissions">Hâlâ bazı izinlere ihtiyaç var</string>
+    <string name="debug_log_have_all_permissions">Tüm izinler mevcut</string>
+    <string name="debug_log_finished_requesting_permissions">İzin isteme tamamlandı</string>
+
+    <!-- AlarmReceiver.kt -->
+    <string name="debug_log_alarm_just_fired">Alarm az önce tetiklendi!</string>
+    <string name="debug_log_sms_permission_revoked">SEND_SMS izni verilmemiş!</string>
+    <string name="debug_log_background_restricted">Arka plan etkinliği pil ayarları tarafından kısıtlanmış</string>
+    <string name="debug_log_secondary_user">İkincil bir kullanıcı profilinde çalışıyor, yeniden başlatma sonrasında bu kullanıcı başlatılana kadar hiçbir şey çalışamaz</string>
+    <string name="debug_log_other_user_active">Bu profilde etkinlik yok ancak başka bir kullanıcı profili kullanılıyor, etkinlik olarak sayılıyor</string>
+    <string name="debug_log_app_not_enabled_alarm_went_off">Uygulama etkin değil, alarm neden çaldı?!</string>
+    <string name="debug_log_alarm_time_comparison">Saat %1$s UTC, alarmın %2$s UTC\'de çalması gerekiyordu; bu da %3$d saniye önceydi</string>
+    <string name="debug_log_failed_processing_alarm">Alarm işlenirken başarısız oldu:</string>
+    <string name="debug_log_app_in_foreground">KeepAlive şu anda ön planda</string>
+    <string name="debug_log_app_in_background">KeepAlive şu anda arka planda</string>
+    <string name="debug_log_flag_receiver_true">FLAG_RECEIVER_FOREGROUND değeri true</string>
+    <string name="debug_log_flag_receiver_false">FLAG_RECEIVER_FOREGROUND değeri false</string>
+    <string name="debug_log_final_alarm_stale">Son alarm bayatlamış: %1$d sn geç tetiklendi (eşik: %2$d sn). Yanlış uyarıyı önlemek için \'periodic\' düzeyine düşürülüyor.</string>
+
+    <!-- AlertService.kt -->
+    <string name="debug_log_wake_lock_acquired">Uyandırma kilidi (wake lock) alınıyor</string>
+    <string name="debug_log_wake_lock_released">Uyandırma kilidi (wake lock) bırakılıyor</string>
+    <string name="debug_log_alert_intent_skipping">Uyarı intent\'i atlanıyor trigger=%1$d (savedTrigger=%2$d, savedSteps=%3$d)</string>
+    <string name="debug_log_alert_intent_resuming">Uyarı sürdürülüyor trigger=%1$d (completedSteps=%2$d)</string>
+
+    <!-- SMSSentReceiver.kt -->
+    <string name="debug_log_sms_sent">SMS gönderildi!</string>
+    <string name="debug_log_sms_send_error">SMS gönderme hatası: %1$s</string>
+    <string name="debug_log_sms_receiver_not_registered">Alıcı kayıtlı değil</string>
+
+    <!-- BootBroadcastReceiver.kt -->
+    <string name="debug_log_boot_completed">Önyükleme tamamlandı!? %1$s</string>
+    <string name="debug_log_app_is_disabled">Uygulama devre dışı mı?</string>
+    <string name="debug_log_boot_receiver_exception">BootBroadcastReceiver içinde istisna: %1$s</string>
+    <string name="debug_log_boot_completed_flag_status">BOOT_COMPLETED: direct_boot_notification_pending=%1$b, isUserUnlocked=%2$b</string>
+    <string name="debug_log_boot_completed_user_unlocked">BOOT_COMPLETED: Kullanıcı cihazın kilidini açtı - etkinlik olarak kabul ediliyor, bildirim iptal ediliyor ve alarm sıfırlanıyor</string>
+    <string name="debug_log_boot_completed_no_pending_notification">BOOT_COMPLETED: Bekleyen Doğrudan Önyükleme bildirimi yok, normal şekilde devam ediliyor</string>
+    <string name="debug_log_locked_boot_completed_skipping">LOCKED_BOOT_COMPLETED alındı, Doğrudan Önyükleme bildirimi kontrolü atlanıyor. %1$s</string>
+    <string name="debug_log_locked_boot_user_already_unlocked">LOCKED_BOOT_COMPLETED: Kullanıcı kilidi zaten açık, BOOT_COMPLETED\'a erteleniyor</string>
+    <string name="debug_log_restored_alarm_stage">Cihaz korumalı depolamadan alarm aşaması geri yüklendi: %1$s, doAlertCheck() çağrılıyor</string>
+    <string name="debug_log_boot_alert_already_sent">Uyarı zaten gönderilmişti ve İzlemeyi Otomatik Yeniden Başlat kapalı, devre dışı kalmaya devam ediliyor</string>
+    <string name="debug_log_watchdog_rearming">Gözcü (Watchdog): alarmın %1$s zamanında çalması gerekiyordu ancak hiç tetiklenmedi, izleme yeniden kuruluyor</string>
+    <string name="debug_log_alarm_not_due_rescheduling">Alarmın zamanı henüz gelmemişti (%1$s UTC için ayarlıydı), kontrol etmek yerine yeniden planlanıyor</string>
+    <string name="debug_log_saved_alarm_implausible">Kaydedilen alarm zamanı %1$s UTC gelecekte mantıksız derecede uzak, yeni bir kontrol dönemi başlatılıyor</string>
+    <string name="debug_log_alert_sent_migrated">Önceki derleme gönderilmiş bir uyarıyı bekleyen son alarm olarak kaydetmiş; bu güncellemenin onu tekrarlamaması için zaten gönderilmiş olarak işaretleniyor</string>
+    <string name="debug_log_stale_alarm_ignored">Kaydedilen aşama %2$s olduğu için bir %1$s alarm teslimatı yok sayılıyor</string>
+    <string name="debug_log_prompt_lost_reposting">Orada mısınız? istemi korunamadı, %1$s UTC\'deki son alarm için tekrar gösteriliyor</string>
+
+    <!-- WebhookConfigManager.kt -->
+    <string name="debug_log_webhook_config_saved">Webhook yapılandırması kaydedildi</string>
+    <string name="debug_log_webhook_config_deleted">Webhook yapılandırması silindi</string>
+    <string name="debug_log_invalid_header_json">Geçersiz üst bilgi JSON\'ı</string>
+    <string name="debug_log_webhook_location_migrated">Kaydedilen webhook konum ayarı %1$s, %2$s olarak dönüştürüldü</string>
+
+    <!-- AlertFunctions.kt -->
+    <string name="debug_log_direct_boot_final_alarm_due">Doğrudan Önyükleme: Son alarmın zamanı geldi — uyarı gönderiliyor</string>
+    <string name="debug_log_direct_boot_cleared_pending_flag">Doğrudan Önyükleme: direct_boot_notification_pending temizlendi</string>
+    <string name="debug_log_direct_boot_set_pending_flag">Doğrudan Önyükleme: direct_boot_notification_pending=true olarak ayarlandı</string>
+    <string name="debug_log_direct_boot_activity_newer_skipping">Doğrudan Önyükleme: %1$s zamanındaki etkinlik, %2$s zamanında gönderilen \'Orada mısınız?\' isteminden daha yeni; son uyarı atlanıyor</string>
+
+    <!-- Are You There overlay strings -->
+    <string name="are_you_there_title">Hâlâ orada mısınız?</string>
+    <string name="are_you_there_message">Uyarıyı iptal etmek için İYİYİM\'e dokunun.</string>
+    <string name="are_you_there_countdown">Uyarı … içinde gönderilecek</string>
+    <string name="are_you_there_waiting_for_acknowledgement">Onay bekleniyor</string>
+    <string name="are_you_there_im_ok">İyiyim</string>
+    <string name="are_you_there_overlay_title">Tam ekran \'Orada mısınız?\' istemini göster</string>
+    <string name="alarm_in_silent_mode_title">Sessiz modda \'Orada mısınız?\' alarmını çal</string>
+
+    <!-- WebhookSender.kt -->
+    <string name="debug_log_disable_certificate_verification">Webhook sertifika doğrulaması devre dışı bırakılıyor!</string>
+    <string name="debug_log_request_successful">İstek şu kodla başarılı oldu: %1$d</string>
+    <string name="debug_log_request_failed">İstek şu kodla başarısız oldu: %1$d</string>
+    <string name="debug_log_request_failed_no_retry">İstek %1$d koduyla başarısız oldu, yeniden denenmiyor.</string>
+    <string name="debug_log_unknown_exception_sending_webhook">Webhook gönderilirken bilinmeyen istisna: %1$s</string>
+    <string name="debug_log_io_exception_sending_webhook">Webhook gönderilirken IOException: %1$s</string>
+    <string name="debug_log_webhook_attempt">Deneme #%1$d / %2$d</string>
+    <string name="debug_log_failed_max_retries">Webhook gönderilemedi, maksimum yeniden deneme sayısı aşıldı</string>
+    <string name="debug_log_sending_request">Şu adrese istek gönderiliyor: %1$s. Konum: %2$s</string>
+    <string name="debug_log_webhook_test_error">Webhook test edilirken hata: %1$s</string>
+    <string name="debug_log_sending_webhook_failed">Webhook gönderilirken başarısız oldu: %1$s</string>
+
+</resources>
