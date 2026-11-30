@@ -1,3 +1,37 @@
+## 🇹🇷 Türkçe Kullanım Kılavuzu ve Önerilen Ayarlar
+
+Bu depo, yalnız yaşayan yaşlı bireyler ve acil durum takibi gereken kişiler için geliştirilen açık kaynaklı **KeepAlive** uygulamasının Türkçeleştirilmiş sürümünü ve doğrudan kurulabilir APK dosyasını içerir.
+
+### 📥 İndirme ve Kurulum
+1. Sağ taraftaki **Releases** bölümünden en güncel `.apk` dosyasını telefonunuza indirin.
+2. Dosyaya tıklayarak kurulumu tamamlayın.
+3. **Önemli (Android 13 / 14 / 15):** Kurulumdan sonra **Kullanım Erişimi** ve **SMS** izinlerini verebilmek için telefonun **Ayarlar > Uygulamalar > KeepAlive** sayfasına girin, sağ üst köşedeki **üç noktaya (⋮)** dokunun ve **"Kısıtlı ayarlara izin ver"** seçeneğini aktif edin.
+
+---
+
+### ⚙️ Önerilen Uygulama İçi Ayarlar (Yaşlı Takibi İçin)
+* **Hareketsizlik Süresi (Inactivity Period):** Gün içinde kişinin telefonu kullanma sıklığına göre **4 ile 6 saat** arası önerilir.
+* **Uyarı Süresi (Alert Grace Period):** Süre dolduğunda telefonun ekranında *"Orada mısınız?"* uyarısının ne kadar süre çalacağını belirler (**5 dakika** idealdir; bu sürede ekrana dokunulursa acil durum mesajı iptal edilir).
+* **Dinlenme / Uyku Saatleri (Rest Period):** Gece uyku saatlerinde yanlış alarm gitmemesi için (örneğin **23:00 - 08:00** arası) mutlaka aktif edilmelidir.
+* **Acil Durum İletişimi:** İnternet kesintilerine karşı en güvenilir yöntem olan **SMS Gönderimi**ni aktif edip yakınınızın telefon numarasını girin (isteğe bağlı olarak konum bilgisini de mesaja ekleyebilirsiniz).
+
+---
+
+### 🛡️ Arka Planda Kapanmayı ve Yanlışlıkla Silinmeyi Önleme
+Telefonun (özellikle Xiaomi / Poco / Samsung cihazların) pil tasarrufu nedeniyle uygulamayı kapatmaması için:
+1. **Otomatik Başlatma:** Uygulama Bilgisi menüsünden *Otomatik Başlatma (Autostart)* iznini açın.
+2. **Pil Tasarrufu:** Pil ayarını *"Kısıtlama yok"* olarak işaretleyin.
+3. **Son Uygulamalar Kilidi:** Son kullanılan uygulamalar ekranında KeepAlive penceresinin üzerine basılı tutup **Kilit** simgesini aktif edin.
+4. **Yanlışlıkla Silmeyi Önleme:** Telefonun kendi *Uygulama Kilidi* özelliğiyle hem KeepAlive'ı hem de *Ayarlar* uygulamasını şifreleyin.
+
+---
+
+### ❓ Sıkça Sorulan Sorular (SSS)
+* **Uygulama çok pil tüketir mi?** Hayır. Sürekli GPS açmak yerine sistemin ekran açılma ve uygulama kullanım istatistiklerini okuduğu için pil tüketimi %1'in altındadır.
+* **İnternet kapalıyken çalışır mı?** Evet. Sistem tamamen cihaz içinde çalışır ve acil durumda hücresel şebeke üzerinden doğrudan **SMS** gönderir.
+* **Gece uyurken yanlışlıkla alarm çalar mı?** Dinlenme saatleri (örneğin 23:00 - 08:00) ayarlandığında bu aralıkta hareketsizlik alarmı tetiklenmez.
+
+
 # Keep Alive
 Keep Alive will send a custom message via SMS to one or more people if you haven't used your device in a given period of time. 
 Intended to be used as a failsafe for those living alone in case of an accident or other emergency.
