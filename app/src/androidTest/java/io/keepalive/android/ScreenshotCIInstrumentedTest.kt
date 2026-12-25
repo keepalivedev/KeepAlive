@@ -106,6 +106,9 @@ class ScreenshotCIInstrumentedTest {
         openDialog(withId(R.id.callPhoneRow))
         onView(ViewMatchers.isRoot()).perform(ViewActions.closeSoftKeyboard())
         waitUntilDisplayed(withId(android.R.id.button2))
+        // the settings page behind the dialog shrinks to make room for the keyboard, and
+        //  on a slow runner it can still be that size after the keyboard has gone
+        waitForScreenDrawn()
         Screengrab.screenshot("4-ConfigureCallPhoneNumberScreen")
         dismissDialog()
 
