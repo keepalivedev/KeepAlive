@@ -34,6 +34,7 @@ class FakeAlertDispatcher(
     override var isUserUnlocked: Boolean = true,
     override var locationNeeded: Boolean = false,
     override var webhookEnabled: Boolean = false,
+    override var runningInBackground: Boolean = false,
     var nowValue: Long = 1_000L
 ) : AlertDispatcher {
 

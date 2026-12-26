@@ -42,6 +42,9 @@ class AlertService : Service() {
     /** Trigger timestamp from the current intent; used to key step-tracking. */
     private var currentTriggerTimestamp = 0L
 
+    @Volatile
+    private var runningInBackground = false
+
     /** Lock protecting the read-modify-write on [PREF_ALERT_STEPS_COMPLETED]. */
     private val stepLock = Any()
 
@@ -98,12 +101,19 @@ class AlertService : Service() {
 
             // Always call startForeground() immediately. Android requires this shortly
             // after startForegroundService() — even if we're about to stop due to dedup.
-            ServiceCompat.startForeground(
-                this,
-                AppController.ALERT_SERVICE_NOTIFICATION_ID,
-                notification,
-                foregroundServiceTypes
-            )
+            // It is refused if the service had to be started in the background (see
+            // ProductionAlertCheckDeps.startAlertService); the alert is still sent then.
+            try {
+                ServiceCompat.startForeground(
+                    this,
+                    AppController.ALERT_SERVICE_NOTIFICATION_ID,
+                    notification,
+                    foregroundServiceTypes
+                )
+            } catch (e: Exception) {
+                runningInBackground = true
+                DebugLogger.d("AlertService", getString(R.string.debug_log_alert_service_not_foreground), e)
+            }
 
             // --- Idempotent step-tracking guard ---
             // Each alert intent carries a trigger timestamp that identifies the alert
@@ -311,6 +321,8 @@ class AlertService : Service() {
                         prefs.getBoolean(PrefKeys.WEBHOOK_LOCATION_ENABLED, false)
             override val webhookEnabled: Boolean
                 get() = prefs.getBoolean(PrefKeys.WEBHOOK_ENABLED, false)
+            override val runningInBackground: Boolean
+                get() = this@AlertService.runningInBackground
 
             override fun cancelAreYouThereNotification() {
                 AlertNotificationHelper(context).cancelNotification(

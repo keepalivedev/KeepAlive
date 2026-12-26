@@ -41,6 +41,9 @@ interface AlertDispatcher {
     /** True if the webhook delivery step is configured. */
     val webhookEnabled: Boolean
 
+    /** True if the service couldn't run in the foreground. Android stops it within seconds then. */
+    val runningInBackground: Boolean
+
     fun cancelAreYouThereNotification()
 
     /** Called when the user is unlocked; overlays can't display during Direct Boot. */
@@ -113,6 +116,12 @@ internal fun runAlertSteps(steps: AlertStepOps, disp: AlertDispatcher): Boolean 
 
     val locationNeeded = disp.locationNeeded
     val webhookEnabled = disp.webhookEnabled
+
+    // there may not be time to wait for the location, so send the webhook without it
+    if (disp.runningInBackground && webhookEnabled && !steps.isComplete(STEP_WEBHOOK_DONE)) {
+        disp.sendWebhook(null)
+        steps.markComplete(STEP_WEBHOOK_DONE)
+    }
 
     // ---- Steps 3 & 4: Location SMS + Webhook ----
     if (locationNeeded) {

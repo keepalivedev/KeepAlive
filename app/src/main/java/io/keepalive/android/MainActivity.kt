@@ -73,6 +73,9 @@ class MainActivity : AppCompatActivity() {
 
         Log.d(tag, "KeepAlive onCreate")
 
+        // whatever takes the alarm away also ends the process, so this is often enough
+        AlarmRecovery.restoreOnAppOpened(this)
+
         // don't need to do anything else here, onResume also gets called...
     }
 

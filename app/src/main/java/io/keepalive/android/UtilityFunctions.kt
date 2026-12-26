@@ -50,6 +50,12 @@ fun smsContactDisplayText(contact: SMSEmergencyContactSetting, formattedNumber: 
     return if (label.isNullOrEmpty()) formattedNumber else "$label: $formattedNumber"
 }
 
+// the message a contact is sent. Settings used to save contacts without one, and those were
+//  silently left out of every alert, so they get the default message instead
+fun smsContactAlertMessage(context: Context, contact: SMSEmergencyContactSetting): String {
+    return contact.alertMessage.ifBlank { context.getString(R.string.default_alert_message) }
+}
+
 // csv of the enabled contacts, as shown on the main screen and in the test alert dialog
 fun smsContactsDisplayString(
     contacts: List<SMSEmergencyContactSetting>,

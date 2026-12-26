@@ -1,6 +1,7 @@
 package io.keepalive.android
 
 import android.app.usage.UsageEvents
+import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
 import android.content.SharedPreferences
@@ -82,7 +83,10 @@ interface AlertCheckDeps {
     /** Take down the "Are you there?" prompt without touching the alarm. */
     fun dismissAreYouThere()
 
-    /** Dispatch the real alert via AlertService, persist the post-alert stage, and optionally restart periodic. */
+    /**
+     * Dispatch the real alert via AlertService, persist the post-alert stage, and optionally restart
+     * periodic. If the service can't be started, schedules another final alarm instead.
+     */
     fun dispatchFinalAlert(prefs: SharedPreferences, nowTimestamp: Long, checkPeriodHours: Float, restPeriods: MutableList<RestPeriod>)
 }
 
@@ -155,34 +159,26 @@ class ProductionAlertCheckDeps(private val context: Context) : AlertCheckDeps {
         checkPeriodHours: Float,
         restPeriods: MutableList<RestPeriod>
     ) {
-        Intent(context, AlertService::class.java).also { intent ->
-            // stamp each alert with the current time so that AlertService can detect
-            // redelivered (duplicate) intents and avoid sending the alert twice
-            intent.putExtra(AlertService.EXTRA_ALERT_TRIGGER_TIMESTAMP, System.currentTimeMillis())
+        // stamp each alert with the current time so that AlertService can detect
+        // redelivered (duplicate) intents and avoid sending the alert twice
+        val intent = Intent(context, AlertService::class.java)
+            .putExtra(AlertService.EXTRA_ALERT_TRIGGER_TIMESTAMP, System.currentTimeMillis())
 
-            DebugLogger.d("doAlertCheck", context.getString(R.string.debug_log_alert_service_start))
-            // API 31+ can throw ForegroundServiceStartNotAllowedException
-            // (or BackgroundServiceStartNotAllowedException, depending on
-            // version) when start{Foreground,}Service is called from a
-            // background context that doesn't currently hold a
-            // foreground-service exemption. A real AlarmManager broadcast
-            // gets the exemption automatically; an exotic code path or test
-            // harness that synthesizes the broadcast does not. We must NOT
-            // let that bubble up — the SMS / call / webhook flow is the
-            // primary alert mechanism and should at minimum log if the
-            // service can't be started rather than swallowed silently
-            // upstream by the AlarmReceiver's catch-all.
-            try {
-                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-                    context.startForegroundService(intent)
-                } else {
-                    context.startService(intent)
+        // nobody was contacted if the service didn't start. "alert_sent" would give up on
+        //  the alert for good, so stay in the final stage and try again instead
+        if (!startAlertService(intent)) {
+            DebugLogger.d("doAlertCheck",
+                context.getString(R.string.debug_log_alert_retry, ALERT_RETRY_MINUTES))
+            scheduleAlarm(nowTimestamp, ALERT_RETRY_MINUTES, "final", null)
+
+            // doAlertCheck cleared this before the alert, but the prompt is still up, so
+            //  unlocking the phone still has to count as the answer
+            if (!isUserUnlocked()) {
+                devicePrefs()?.edit(commit = true) {
+                    putBoolean(PrefKeys.DIRECT_BOOT_NOTIFICATION_PENDING, true)
                 }
-            } catch (t: Throwable) {
-                DebugLogger.d("doAlertCheck",
-                    context.getString(R.string.debug_log_failed_to_start_alert_service, t.localizedMessage),
-                    t as? Exception)
             }
+            return
         }
 
         // Set last_alarm_stage to "alert_sent" now that the alert has been dispatched.
@@ -209,5 +205,38 @@ class ProductionAlertCheckDeps(private val context: Context) : AlertCheckDeps {
             DebugLogger.d("doAlertCheck", context.getString(R.string.debug_log_auto_restart_monitoring))
             scheduleAlarm(nowTimestamp, (checkPeriodHours * 60).toInt(), "periodic", restPeriods)
         }
+    }
+
+    // returns whether the service was started
+    private fun startAlertService(intent: Intent): Boolean {
+        DebugLogger.d("doAlertCheck", context.getString(R.string.debug_log_alert_service_start))
+
+        // API 31+ throws ForegroundServiceStartNotAllowedException when the app is in the
+        //  background without a foreground-service exemption. An exact alarm brings one, but
+        //  the final alarm is inexact when the user hasn't allowed exact alarms.
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O && tryStart { context.startForegroundService(intent) }) {
+            return true
+        }
+
+        // Any alarm that can go off while the device is idle does let the app start a
+        //  background service for a few seconds. That is enough to send the SMS, place the call
+        //  and send the webhook, but the location is usually missed.
+        return tryStart { context.startService(intent) }
+    }
+
+    private fun tryStart(start: () -> ComponentName?): Boolean {
+        return try {
+            // null means Android ignored the request, as it does for restricted apps
+            start() != null
+        } catch (t: Throwable) {
+            DebugLogger.d("doAlertCheck",
+                context.getString(R.string.debug_log_failed_to_start_alert_service, t.localizedMessage),
+                t as? Exception)
+            false
+        }
+    }
+
+    private companion object {
+        const val ALERT_RETRY_MINUTES = 5
     }
 }

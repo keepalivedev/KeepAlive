@@ -320,6 +320,8 @@
     <string name="debug_log_alert_service_stop">Zatrzymywanie usługi alertów</string>
     <string name="debug_log_alert_service_error">Wystąpił błąd w usłudze alertów: %1$s</string>
     <string name="debug_log_failed_to_start_alert_service">Nie udało się uruchomić AlertService: %1$s</string>
+    <string name="debug_log_alert_service_not_foreground">Nie można uruchomić AlertService na pierwszym planie, alarm jest wysyłany w tle</string>
+    <string name="debug_log_alert_retry">Nikt nie został powiadomiony, ponieważ nie udało się uruchomić AlertService. Kolejna próba za %1$d min</string>
     <string name="debug_log_auto_restart_monitoring">Automatyczne ponowne uruchamianie monitorowania jest włączone, ponowne uruchamianie alarmu…</string>
     <string name="debug_log_sending_warning_sms">Wysyłanie ostrzegawczego SMS-a do %1$s</string>
 

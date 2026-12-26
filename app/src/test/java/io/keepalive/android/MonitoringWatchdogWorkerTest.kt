@@ -25,8 +25,7 @@ import org.robolectric.RobolectricTestRunner
  *
  * The watchdog must only ever put the alarm back — never run the alert check
  * itself. A WorkManager job holds no foreground-service exemption, so
- * dispatching from here would fail to start AlertService on API 31+ while
- * still writing last_alarm_stage = "alert_sent", losing the alert silently.
+ * dispatching from here could fail to start AlertService on API 31+.
  * [setAlarm] and [doAlertCheck] are both mocked so these tests assert on which
  * one the worker reaches for.
  */
