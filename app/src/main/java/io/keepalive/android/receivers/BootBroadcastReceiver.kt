@@ -8,11 +8,13 @@ import io.keepalive.android.AcknowledgeAreYouThere
 import io.keepalive.android.AlarmRecovery
 import io.keepalive.android.AlertFromAlarm
 import io.keepalive.android.DebugLogger
+import io.keepalive.android.PermissionManager
 import io.keepalive.android.PrefKeys
 import io.keepalive.android.R
 import io.keepalive.android.getDeviceProtectedPreferences
 import io.keepalive.android.getAppSharedPreferences
 import io.keepalive.android.isUserUnlocked
+import io.keepalive.android.startedFromStopped
 
 
 class BootBroadcastReceiver : BroadcastReceiver() {
@@ -107,6 +109,16 @@ class BootBroadcastReceiver : BroadcastReceiver() {
                             DebugLogger.d(tag, context.getString(R.string.debug_log_locked_boot_user_already_unlocked))
                             return
                         }
+                    }
+
+                    // not a reboot, the app was opened after it had been stopped. on a restored
+                    //  phone usage access can still be missing then, and MainActivity starts
+                    //  monitoring once it is granted
+                    if (startedFromStopped(context) &&
+                        !PermissionManager(context, null).checkUsageStatsPermissions(false)
+                    ) {
+                        Log.d(tag, "Not a reboot and no usage access, not restoring the alarm")
+                        return
                     }
 
                     // the rest lives in AlarmRecovery so the watchdog makes the same

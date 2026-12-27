@@ -1,5 +1,6 @@
 package io.keepalive.android.receivers
 
+import android.app.AppOpsManager
 import android.content.Context
 import android.content.Intent
 import android.content.IntentFilter
@@ -18,6 +19,7 @@ import io.keepalive.android.getDeviceProtectedPreferences
 import io.keepalive.android.getAppSharedPreferences
 import io.keepalive.android.isUserUnlocked
 import io.keepalive.android.setAlarm
+import io.keepalive.android.startedFromStopped
 import io.mockk.every
 import io.mockk.mockkObject
 import io.mockk.mockkStatic
@@ -360,6 +362,41 @@ class BootBroadcastReceiverTest {
 
         verify(exactly = 1) { setAlarm(any(), any(), any(), "periodic", any()) }
         verify(exactly = 0) { doAlertCheck(any<Context>(), any()) }
+    }
+
+    private fun bootWithoutUsageAccess(stopped: Boolean) {
+        every { startedFromStopped(any()) } returns stopped
+        shadowOf(appCtx.getSystemService(Context.APP_OPS_SERVICE) as AppOpsManager).setMode(
+            AppOpsManager.OPSTR_GET_USAGE_STATS, android.os.Process.myUid(),
+            appCtx.packageName, AppOpsManager.MODE_IGNORED)
+        getDeviceProtectedPreferences(appCtx).edit().remove("NextAlarmTimestamp").commit()
+
+        BootBroadcastReceiver().onReceive(appCtx, Intent(Intent.ACTION_BOOT_COMPLETED))
+    }
+
+    @Test fun `opening the app on a restored phone does not start monitoring without usage access`() {
+        // API 35 sends BOOT_COMPLETED for that. no activity would be found, so the contacts
+        //  would get an alert while the phone is in use
+        bootWithoutUsageAccess(stopped = true)
+
+        verify(exactly = 0) { setAlarm(any(), any(), any(), any(), any()) }
+        verify(exactly = 0) { doAlertCheck(any<Context>(), any()) }
+    }
+
+    @Test fun `a real reboot starts monitoring again without usage access too`() {
+        // the prompt can still be answered, and nobody is told that monitoring stopped
+        bootWithoutUsageAccess(stopped = false)
+
+        verify(exactly = 1) { setAlarm(any(), any(), any(), "periodic", any()) }
+    }
+
+    @Test fun `opening a stopped app starts monitoring again when it has usage access`() {
+        every { startedFromStopped(any()) } returns true
+        getDeviceProtectedPreferences(appCtx).edit().remove("NextAlarmTimestamp").commit()
+
+        BootBroadcastReceiver().onReceive(appCtx, Intent(Intent.ACTION_BOOT_COMPLETED))
+
+        verify(exactly = 1) { setAlarm(any(), any(), any(), "periodic", any()) }
     }
 
     @Test fun `BOOT_COMPLETED reschedules a periodic alarm that is not due and records the unlock`() {

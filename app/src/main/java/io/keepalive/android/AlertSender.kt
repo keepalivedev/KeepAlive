@@ -1,7 +1,15 @@
 package io.keepalive.android
 
 import android.content.Context
+import androidx.annotation.VisibleForTesting
 import androidx.core.content.edit
+import java.util.concurrent.CountDownLatch
+import java.util.concurrent.TimeUnit
+import kotlin.concurrent.thread
+
+// has to leave enough of the time limit in AlertFromAlarm to send the location
+@VisibleForTesting
+internal var backgroundLocationLimitMs = 35_000L
 
 /**
  * Sends the alert: every step in [steps] that isn't complete yet. This may return before everything
@@ -51,14 +59,20 @@ internal fun sendAlert(
             prefs.edit(commit = true) { putLong(PrefKeys.LAST_ALERT_AT, timestamp) }
         }
         override fun requestLocationAsync(onResult: (LocationResult) -> Unit) {
-            val helper = LocationHelper(context) { _, locationResult -> onResult(locationResult) }
-            helper.getLocationAndExecute()
+            if (inBackground) {
+                locateInBackground(context, onResult)
+            } else {
+                val helper = LocationHelper(context) { _, locationResult -> onResult(locationResult) }
+                helper.getLocationAndExecute()
+            }
         }
         override fun sendLocationSms(locationText: String) =
             alertSender.sendLocationAlertMessage(locationText)
         override fun sendWebhook(locationResult: LocationResult?) {
             if (inBackground) {
-                AlertNetworkJob.run(context) { sendWebhookRequest(context, locationResult) }
+                // a webhook that includes the location needs one to keep its format
+                val location = locationResult ?: unknownLocation(context)
+                AlertNetworkJob.run(context) { sendWebhookRequest(context, location) }
             } else {
                 sendWebhookRequest(context, locationResult)
             }
@@ -68,6 +82,28 @@ internal fun sendAlert(
     }
 
     runAlertSteps(steps, dispatcher)
+}
+
+// the same values LocationHelper gives when it can't find the location
+private fun unknownLocation(context: Context) =
+    LocationResult(0.0, 0.0, 0.0f, "", context.getString(R.string.location_invalid_message))
+
+// the timeouts in LocationHelper add up to a minute, which is too long here. when the time is up
+//  this takes what was found so far, which has the coordinates if only the address is missing
+private fun locateInBackground(context: Context, onResult: (LocationResult) -> Unit) {
+    val done = CountDownLatch(1)
+    val helper = LocationHelper(context) { _, _ -> done.countDown() }
+
+    // on its own thread because looking up the address can block
+    thread { helper.getLocationAndExecute() }
+
+    thread {
+        done.await(backgroundLocationLimitMs, TimeUnit.MILLISECONDS)
+
+        // empty until there is a location
+        val found = helper.locationResult.formattedLocationString.isNotEmpty()
+        onResult(if (found) helper.locationResult else unknownLocation(context))
+    }
 }
 
 private fun sendWebhookRequest(context: Context, locationResult: LocationResult?) {

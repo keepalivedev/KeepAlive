@@ -1,18 +1,28 @@
 package io.keepalive.android
 
+import android.Manifest
+import android.app.Application
+import android.app.job.JobScheduler
 import android.content.ComponentName
 import android.content.Context
 import android.content.ContextWrapper
 import android.content.Intent
 import android.content.SharedPreferences
+import android.net.Uri
 import android.os.UserManager
+import android.telecom.TelecomManager
 import android.telephony.SmsManager
 import androidx.test.core.app.ApplicationProvider
 import io.mockk.every
 import io.mockk.mockk
+import io.mockk.mockkConstructor
 import io.mockk.mockkStatic
+import io.mockk.unmockkConstructor
 import io.mockk.unmockkStatic
 import io.mockk.verify
+import mockwebserver3.MockResponse
+import mockwebserver3.MockWebServer
+import org.json.JSONObject
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -98,6 +108,10 @@ class DispatchFinalAlertTest {
 
     @After fun tearDown() {
         unmockkStatic(SMS_ALERT_SENDER_KT)
+        unmockkConstructor(LocationHelper::class)
+        backgroundLocationLimitMs = 35_000L
+        AlertNetworkJob.startTimeoutMs = 10_000L
+        AlertFromAlarm.running = null
         prefs.edit().clear().commit()
         devPrefs.edit().clear().commit()
     }
@@ -155,6 +169,75 @@ class DispatchFinalAlertTest {
 
         verifyTextsSent(1)
         assertEquals("alert_sent", savedStage())
+    }
+
+    @Test fun `without the service Telecom places the call`() {
+        // Android blocks the usual way to call from the background, without an error
+        shadowOf(realCtx as Application).grantPermissions(Manifest.permission.CALL_PHONE)
+        prefs.edit().putString("contact_phone", "+15550101").commit()
+
+        dispatch(foreground = refused)
+
+        val telecom = realCtx.getSystemService(Context.TELECOM_SERVICE) as TelecomManager
+        assertEquals(Uri.parse("tel:+15550101"), shadowOf(telecom).onlyOutgoingCall.address)
+    }
+
+    @Test fun `without the service the webhook is sent from a job, in the usual format`() {
+        // Doze blocks the network for the alarm, but not for the job. Robolectric doesn't run it
+        AlertNetworkJob.startTimeoutMs = 100L
+        val server = MockWebServer().apply { start() }
+        server.enqueue(MockResponse(code = 200))
+        prefs.edit()
+            .putBoolean("webhook_enabled", true)
+            .putString("webhook_url", server.url("/hook").toString())
+            .putString("webhook_method", realCtx.getString(R.string.webhook_post))
+            .putString("webhook_include_location", "body_json")
+            .putBoolean("webhook_location_enabled", true)
+            .commit()
+
+        dispatch(foreground = refused)
+
+        val scheduler = realCtx.getSystemService(Context.JOB_SCHEDULER_SERVICE) as JobScheduler
+        assertEquals(1, scheduler.allPendingJobs.size)
+
+        // a server that expects the location can refuse a request without these
+        assertEquals(1, server.requestCount)
+        val body = JSONObject(server.takeRequest().body!!.utf8())
+        assertEquals(0.0, body.getDouble("lat"), 0.0)
+        assertEquals(0.0, body.getDouble("lon"), 0.0)
+        assertEquals(locationUnknown, body.getString("loc_message"))
+        server.close()
+    }
+
+    private val locationUnknown = realCtx.getString(R.string.location_invalid_message)
+
+    // [found] is what the lookup has when the time is up, it never finishes
+    private fun dispatchWithEndlessLocationLookup(found: String) {
+        backgroundLocationLimitMs = 100L
+        prefs.edit().putBoolean("location_enabled", true).putString("PHONE_NUMBER_SETTINGS",
+            """[{"phoneNumber":"+15550100","alertMessage":"help","isEnabled":true,"includeLocation":true}]"""
+        ).commit()
+        mockkConstructor(LocationHelper::class)
+        every { anyConstructed<LocationHelper>().getLocationAndExecute(any()) } returns Unit
+        every { anyConstructed<LocationHelper>().locationResult } returns
+                LocationResult(1.0, 2.0, 3f, "", found)
+
+        dispatch(foreground = refused)
+    }
+
+    private fun verifyLocationTextSent(text: String) =
+        verify(exactly = 1) { smsManager.sendTextMessage("+15550100", null, text, null, null) }
+
+    @Test fun `without the service the coordinates are sent when the address takes too long`() {
+        dispatchWithEndlessLocationLookup(found = "GPS coordinates are (1, 2)")
+
+        verifyLocationTextSent("GPS coordinates are (1, 2)")
+    }
+
+    @Test fun `without the service the contacts are told when the location takes too long`() {
+        dispatchWithEndlessLocationLookup(found = "")
+
+        verifyLocationTextSent(locationUnknown)
     }
 
     @Test fun `an alert that could not be sent is tried again, not recorded as sent`() {

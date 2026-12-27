@@ -52,6 +52,9 @@ class MainActivity : AppCompatActivity() {
     private var permissionRequests: PermissionManager? = null
     private var continuePermissionRequests = false
 
+    // whatever takes the alarm away also ends the process, so restoring it once is enough
+    private var alarmRestored = false
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
 
@@ -73,9 +76,6 @@ class MainActivity : AppCompatActivity() {
 
         Log.d(tag, "KeepAlive onCreate")
 
-        // whatever takes the alarm away also ends the process, so this is often enough
-        AlarmRecovery.restoreOnAppOpened(this)
-
         // don't need to do anything else here, onResume also gets called...
     }
 
@@ -83,6 +83,14 @@ class MainActivity : AppCompatActivity() {
         super.onResume()
 
         Log.d(tag, "onResume, updating text views and checking permissions")
+
+        // without usage access no activity is ever found, so the contacts would get an alert
+        //  while the phone is in use. a restored phone has to grant it again, which is why
+        //  this is here: it also has to run when the user comes back from doing that
+        if (!alarmRestored && PermissionManager(this, this).checkUsageStatsPermissions(false)) {
+            alarmRestored = true
+            AlarmRecovery.restoreOnAppOpened(this)
+        }
 
         // Safety net: if an "Are you there?" notification was posted during Direct Boot
         // and BOOT_COMPLETED failed to re-post it with a working PendingIntent (race

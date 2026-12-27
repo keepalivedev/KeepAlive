@@ -355,6 +355,20 @@ fun isUserUnlocked(context: Context): Boolean {
     }
 }
 
+// whether the app was stopped until it was started just now, by a force stop for example. from
+//  API 35 on Android can send the boot intents then too, and only there is it possible to tell
+fun startedFromStopped(context: Context): Boolean {
+    if (Build.VERSION.SDK_INT < Build.VERSION_CODES.VANILLA_ICE_CREAM) return false
+
+    return try {
+        val activityManager = context.getSystemService(Context.ACTIVITY_SERVICE) as ActivityManager
+        activityManager.getHistoricalProcessStartReasons(1).firstOrNull()?.wasForceStopped() == true
+    } catch (e: Exception) {
+        Log.e("startedFromStopped", "Unable to tell how the app was started", e)
+        false
+    }
+}
+
 // copy all preferences into device-protected storage so that
 // the app can fully function during Direct Boot (before user unlock).
 // this should be called whenever settings are changed.

@@ -120,6 +120,20 @@ class MainActivityTest {
         assertEquals("periodic", savedStage())
     }
 
+    @Test fun `a restored phone isn't monitored until usage access is granted again`() {
+        // the app can't see any activity without it, so the contacts would get an alert
+        //  while the phone is in use
+        setUsageAccess(AppOpsManager.MODE_IGNORED)
+        saveAlarmTime(inTenHours)
+
+        val controller = launchMain()
+        assertEquals(0, scheduledAlarms().size)
+
+        setUsageAccess(AppOpsManager.MODE_ALLOWED)
+        controller.leaveAndComeBack()
+        assertEquals(1, scheduledAlarms().size)
+    }
+
     @Test fun `opening the app after a phone to phone transfer puts the same alarm back`() {
         saveAlarmTime(inTenHours, stage = "final")
 
@@ -242,15 +256,18 @@ class MainActivityTest {
 
     // ---- Grant Permissions asks for one permission after another ------------
 
-    private fun launchNeedingPermissions(): ActivityController<MainActivity> {
-        // a fresh install on API 33+: notifications and usage access are both missing
-        shadowOf(appCtx as Application).denyPermissions(Manifest.permission.POST_NOTIFICATIONS)
+    private fun setUsageAccess(mode: Int) =
         shadowOf(appCtx.getSystemService(Context.APP_OPS_SERVICE) as AppOpsManager).setMode(
             AppOpsManager.OPSTR_GET_USAGE_STATS,
             android.os.Process.myUid(),
             appCtx.packageName,
-            AppOpsManager.MODE_IGNORED
+            mode
         )
+
+    private fun launchNeedingPermissions(): ActivityController<MainActivity> {
+        // a fresh install on API 33+: notifications and usage access are both missing
+        shadowOf(appCtx as Application).denyPermissions(Manifest.permission.POST_NOTIFICATIONS)
+        setUsageAccess(AppOpsManager.MODE_IGNORED)
         return launchMain()
     }
 
