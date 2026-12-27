@@ -70,6 +70,20 @@ class PhoneAlertCallTest {
             shadowApp.nextStartedActivity)
     }
 
+    @Test fun `Telecom places the call when the app is in the background`() {
+        // Android blocks an activity that is started from the background
+        shadowApp.grantPermissions(Manifest.permission.CALL_PHONE)
+        getAppSharedPreferences(appCtx).edit().putString("contact_phone", "+15551234567").commit()
+
+        makeAlertCall(appCtx, inBackground = true)
+
+        val telecom = appCtx.getSystemService(Context.TELECOM_SERVICE) as TelecomManager
+        val call = shadowOf(telecom).onlyOutgoingCall
+        assertEquals(Uri.parse("tel:+15551234567"), call.address)
+        assertTrue(call.extras.getBoolean(TelecomManager.EXTRA_START_CALL_WITH_SPEAKERPHONE))
+        assertNull("the call must not be placed twice", shadowApp.nextStartedActivity)
+    }
+
     @Test fun `fires ACTION_CALL with tel scheme for the configured number`() {
         shadowApp.grantPermissions(Manifest.permission.CALL_PHONE)
         getAppSharedPreferences(appCtx).edit()

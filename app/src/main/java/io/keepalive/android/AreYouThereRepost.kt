@@ -231,6 +231,19 @@ object AreYouThereRepost {
         }
     }
 
+    /** Whether the prompt is posted, or only down until a phone call ends. */
+    fun isPromptUp(context: Context): Boolean {
+
+        // the posted prompt can't be read below API 23, see schedule()
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.M) {
+            return false
+        }
+
+        return AreYouThereCallPause.isPaused(context) || postedPrompt(
+            context.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
+        ) != null
+    }
+
     @SuppressLint("NewApi")
     private fun postedPrompt(notificationManager: NotificationManager): Notification? =
         notificationManager.activeNotifications

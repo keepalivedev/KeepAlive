@@ -6,12 +6,15 @@ import android.content.Intent
 import android.util.Log
 import io.keepalive.android.AcknowledgeAreYouThere
 import io.keepalive.android.AlarmRecovery
+import io.keepalive.android.AlertFromAlarm
 import io.keepalive.android.DebugLogger
+import io.keepalive.android.PermissionManager
 import io.keepalive.android.PrefKeys
 import io.keepalive.android.R
 import io.keepalive.android.getDeviceProtectedPreferences
 import io.keepalive.android.getAppSharedPreferences
 import io.keepalive.android.isUserUnlocked
+import io.keepalive.android.startedFromStopped
 
 
 class BootBroadcastReceiver : BroadcastReceiver() {
@@ -108,6 +111,16 @@ class BootBroadcastReceiver : BroadcastReceiver() {
                         }
                     }
 
+                    // not a reboot, the app was opened after it had been stopped. on a restored
+                    //  phone usage access can still be missing then, and MainActivity starts
+                    //  monitoring once it is granted
+                    if (startedFromStopped(context) &&
+                        !PermissionManager(context, null).checkUsageStatsPermissions(false)
+                    ) {
+                        Log.d(tag, "Not a reboot and no usage access, not restoring the alarm")
+                        return
+                    }
+
                     // the rest lives in AlarmRecovery so the watchdog makes the same
                     //  decisions
                     val source = if (intent.action == "android.intent.action.MY_PACKAGE_REPLACED") {
@@ -116,6 +129,9 @@ class BootBroadcastReceiver : BroadcastReceiver() {
                         AlarmRecovery.Source.BOOT
                     }
                     AlarmRecovery.restore(context, source)
+
+                    // same as in AlarmReceiver, for an alert that was overdue
+                    AlertFromAlarm.keepAlive(this)
 
                 } else {
                     DebugLogger.d(tag, context.getString(R.string.debug_log_app_is_disabled))

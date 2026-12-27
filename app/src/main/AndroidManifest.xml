@@ -120,6 +120,12 @@
             android:foregroundServiceType="shortService" />
 
         <service
+            android:name="io.keepalive.android.AlertNetworkJob"
+            android:directBootAware="true"
+            android:exported="false"
+            android:permission="android.permission.BIND_JOB_SERVICE" />
+
+        <service
             android:name="io.keepalive.android.AreYouThereAlarmService"
             android:directBootAware="true"
             android:exported="false"

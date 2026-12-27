@@ -142,6 +142,80 @@ class AlertStepRunnerTest {
         assertTrue(steps.isComplete(STEP_WEBHOOK_DONE))
     }
 
+    @Test fun `webhook does not wait for the location when running in the background`() {
+        // Android stops the service before the location arrives, which used to take
+        // the webhook with it
+        val steps = FakeAlertStepOps()
+        val disp = FakeAlertDispatcher(
+            locationNeeded = true,
+            webhookEnabled = true,
+            runningInBackground = true
+        )
+
+        val asyncPending = runAlertSteps(steps, disp)
+
+        assertEquals(listOf<LocationResult?>(null), disp.webhookSends)
+        assertTrue(steps.isComplete(STEP_WEBHOOK_DONE))
+        assertEquals("the location is still being looked up", 0, disp.stopServiceCount)
+
+        // the location SMS is still sent if there is time for it, the webhook isn't repeated
+        assertTrue(asyncPending)
+        disp.pendingLocationCallback!!.invoke(sampleLocation())
+        assertEquals(listOf("Lat 40 Lon -70"), disp.locationSmsSends)
+        assertEquals(1, disp.webhookSends.size)
+        assertEquals(1, disp.stopServiceCount)
+    }
+
+    @Test fun `location does not wait for the webhook when running in the background`() {
+        // a webhook can take minutes, and the location SMS was too late then
+        val steps = FakeAlertStepOps()
+        val disp = FakeAlertDispatcher(
+            locationNeeded = true,
+            webhookEnabled = true,
+            runningInBackground = true
+        ).apply {
+            locationResultToDeliver = sampleLocation()
+        }
+
+        val asyncPending = runAlertSteps(steps, disp)
+
+        assertFalse(asyncPending)
+        assertEquals(
+            listOf("requestLocationAsync", "sendLocationSms", "sendWebhook", "stopService"),
+            disp.callLog.takeLast(4)
+        )
+    }
+
+    @Test fun `webhook is sent in the background when the location request fails`() {
+        val steps = FakeAlertStepOps()
+        val disp = FakeAlertDispatcher(
+            locationNeeded = true,
+            webhookEnabled = true,
+            runningInBackground = true
+        ).apply {
+            locationRequestThrows = RuntimeException("location provider died")
+        }
+
+        val asyncPending = runAlertSteps(steps, disp)
+
+        assertFalse(asyncPending)
+        assertEquals(1, disp.webhookSends.size)
+        assertEquals(1, disp.stopServiceCount)
+        assertTrue(steps.isComplete(STEP_LOCATION_DONE))
+    }
+
+    @Test fun `nothing but the SMS and the call in the background stops right after them`() {
+        val steps = FakeAlertStepOps()
+        val disp = FakeAlertDispatcher(runningInBackground = true)
+
+        val asyncPending = runAlertSteps(steps, disp)
+
+        assertFalse(asyncPending)
+        assertEquals(0, disp.webhookSends.size)
+        assertEquals(1, disp.stopServiceCount)
+        assertEquals(ALL_STEPS_COMPLETE, steps.bitmask)
+    }
+
     @Test fun `location-only mode (no webhook) still marks webhook done to unblock redelivery`() {
         val steps = FakeAlertStepOps()
         val disp = FakeAlertDispatcher(

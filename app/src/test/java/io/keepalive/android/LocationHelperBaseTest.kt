@@ -370,6 +370,28 @@ class LocationHelperBaseTest {
             result?.formattedLocationString?.contains("55.5") == true)
     }
 
+    @Test
+    @Config(sdk = [33, 34, 35, 36])  // GeocodeListener only exists on TIRAMISU+
+    fun `API33 geocode error sends the coordinates without waiting for the timeout`() {
+        val cb = CallbackRecorder()
+        val helper = RecordingHelper(appCtx, cb.asLambda)
+        mockkConstructor(Geocoder::class)
+        every {
+            anyConstructed<Geocoder>().getFromLocation(
+                any<Double>(), any<Double>(), any<Int>(), any<Geocoder.GeocodeListener>()
+            )
+        } answers { arg<Geocoder.GeocodeListener>(3).onError("no network") }
+
+        val loc = Location("test").apply {
+            latitude = 55.5; longitude = -1.0; accuracy = 3f
+        }
+        helper.GeocodingHelperAPI33Plus().geocodeLocationAndExecute(loc)
+
+        val result = cb.await()
+        assertTrue("must be the coords-only fallback: ${result?.formattedLocationString}",
+            result?.formattedLocationString?.contains("55.5") == true)
+    }
+
     // ---- Geocoding (pre-33 sync path) -------------------------------------
 
     @Test

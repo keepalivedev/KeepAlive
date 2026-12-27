@@ -40,4 +40,11 @@ class PhoneNumberAdapterTest {
         assertEquals(row.context.getString(R.string.phone_number_title),
             row.findViewById<TextView>(R.id.phoneNumberTitle).text.toString())
     }
+
+    @Test fun `a contact saved without a message shows the one that will be sent`() {
+        val row = bindRow(SMSEmergencyContactSetting("5550100", "", true, false))
+
+        assertEquals(row.context.getString(R.string.default_alert_message),
+            row.findViewById<TextView>(R.id.alertMessageText).text.toString())
+    }
 }

@@ -1,9 +1,11 @@
 package io.keepalive.android
 
 import android.Manifest
+import android.app.AlarmManager
 import android.app.AppOpsManager
 import android.app.Application
 import android.app.Dialog
+import android.app.NotificationManager
 import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
@@ -15,9 +17,14 @@ import androidx.test.core.app.ApplicationProvider
 import io.mockk.every
 import io.mockk.mockkObject
 import io.mockk.unmockkObject
+import io.keepalive.android.receivers.AlarmReceiver
+import io.keepalive.android.receivers.AreYouThereRepostReceiver
 import io.mockk.verify
 import org.junit.After
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNotNull
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertSame
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
@@ -76,6 +83,139 @@ class MainActivityTest {
             intent.extras?.keySet()?.isNotEmpty() == true)
     }
 
+    // ---- onCreate → saved alarm without an alarm behind it -----------------
+
+    // what a backup restored on a new phone or a force stop leaves: the settings and the
+    //  saved time, but no alarm
+    private fun saveAlarmTime(timestamp: Long, stage: String? = null) {
+        getAppSharedPreferences(appCtx).edit()
+            .putBoolean("enabled", true)
+            .putLong("NextAlarmTimestamp", timestamp)
+            .commit()
+        // a phone to phone transfer brings this copy along, a cloud backup doesn't
+        if (stage != null) {
+            getDeviceProtectedPreferences(appCtx).edit()
+                .putLong("NextAlarmTimestamp", timestamp)
+                .putString("last_alarm_stage", stage)
+                .commit()
+        }
+    }
+
+    private fun scheduledAlarms(receiver: Class<*> = AlarmReceiver::class.java) =
+        shadowOf(appCtx.getSystemService(Context.ALARM_SERVICE) as AlarmManager).scheduledAlarms
+            .filter { shadowOf(it.operation).savedIntent.component?.className == receiver.name }
+
+    private fun savedStage() =
+        getDeviceProtectedPreferences(appCtx).getString("last_alarm_stage", null)
+
+    private val inTenHours = System.currentTimeMillis() + 10 * 60 * 60_000L
+
+    @Test fun `opening the app after restoring a cloud backup starts monitoring`() {
+        saveAlarmTime(inTenHours)
+
+        launchMain()
+
+        assertEquals("the main screen shows a countdown, so there has to be an alarm",
+            1, scheduledAlarms().size)
+        assertEquals("periodic", savedStage())
+    }
+
+    @Test fun `a restored phone isn't monitored until usage access is granted again`() {
+        // the app can't see any activity without it, so the contacts would get an alert
+        //  while the phone is in use
+        setUsageAccess(AppOpsManager.MODE_IGNORED)
+        saveAlarmTime(inTenHours)
+
+        val controller = launchMain()
+        assertEquals(0, scheduledAlarms().size)
+
+        setUsageAccess(AppOpsManager.MODE_ALLOWED)
+        controller.leaveAndComeBack()
+        assertEquals(1, scheduledAlarms().size)
+    }
+
+    @Test fun `opening the app after a phone to phone transfer puts the same alarm back`() {
+        saveAlarmTime(inTenHours, stage = "final")
+
+        launchMain()
+
+        assertEquals(1, scheduledAlarms().size)
+        assertEquals("final", savedStage())
+        assertEquals(inTenHours,
+            getAppSharedPreferences(appCtx).getLong("NextAlarmTimestamp", 0L))
+    }
+
+    @Test fun `opening the app puts back an alarm that Android dropped`() {
+        // no longer allowing exact alarms cancels them, but the PendingIntent can stay
+        getAppSharedPreferences(appCtx).edit().putBoolean("enabled", true).commit()
+        setAlarm(appCtx, System.currentTimeMillis(), 600, "periodic")
+        (appCtx.getSystemService(Context.ALARM_SERVICE) as AlarmManager)
+            .cancel(scheduledAlarms().single().operation!!)
+        assertEquals(0, scheduledAlarms().size)
+
+        launchMain()
+
+        assertEquals(1, scheduledAlarms().size)
+    }
+
+    private fun postedPrompt() =
+        shadowOf(appCtx.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager)
+            .getNotification(AppController.ARE_YOU_THERE_NOTIFICATION_ID)
+
+    @Test fun `opening the app shows a prompt again that was lost along with the alarm`() {
+        // a force stop removes both. without the prompt the alert would go out with
+        //  nothing to answer
+        shadowOf(appCtx as Application).grantPermissions(Manifest.permission.POST_NOTIFICATIONS)
+        saveAlarmTime(inTenHours, stage = "final")
+
+        launchMain()
+
+        assertNotNull(postedPrompt())
+    }
+
+    @Test fun `opening the app leaves a prompt that is showing alone`() {
+        // tapping the prompt opens the app too
+        shadowOf(appCtx as Application).grantPermissions(Manifest.permission.POST_NOTIFICATIONS)
+        saveAlarmTime(inTenHours, stage = "final")
+        AlertNotificationHelper(appCtx).sendNotification(
+            "Are you still there?", "Tap here", AppController.ARE_YOU_THERE_NOTIFICATION_ID)
+        val prompt = postedPrompt()
+
+        launchMain()
+
+        assertSame(prompt, postedPrompt())
+        assertEquals(1, scheduledAlarms().size)
+    }
+
+    @Test fun `opening the app during a phone call does not bring the prompt back early`() {
+        // the prompt only steps aside for a call when exact alarms are allowed
+        ShadowAlarmManager.setCanScheduleExactAlarms(true)
+        shadowOf(appCtx as Application).grantPermissions(Manifest.permission.POST_NOTIFICATIONS)
+        saveAlarmTime(inTenHours, stage = "final")
+        getDeviceProtectedPreferences(appCtx).edit()
+            .putBoolean("prompt_paused_for_call", true).commit()
+
+        launchMain()
+
+        assertNull(postedPrompt())
+        assertTrue(getDeviceProtectedPreferences(appCtx).getBoolean("prompt_paused_for_call", false))
+        assertEquals(1, scheduledAlarms().size)
+        // the timer brings the prompt back after the call. the call can be over already and
+        //  the alert close, so it can't wait for the usual minute
+        val timer = scheduledAlarms(AreYouThereRepostReceiver::class.java).single()
+        assertTrue(timer.triggerAtMs - System.currentTimeMillis() <= 5_000L)
+    }
+
+    @Test fun `opening the app does not restart monitoring once the saved time has passed`() {
+        // the main screen offers Restart Monitoring for this. it is also what an alert that
+        //  was sent leaves behind, and that must stay disarmed (issue #181)
+        saveAlarmTime(System.currentTimeMillis() - 60_000L)
+
+        launchMain()
+
+        assertEquals(0, scheduledAlarms().size)
+    }
+
     // ---- onResume → Direct-Boot safety net ---------------------------------
 
     @Test fun `opening the app with no pending flag does NOT call acknowledge`() {
@@ -116,15 +256,18 @@ class MainActivityTest {
 
     // ---- Grant Permissions asks for one permission after another ------------
 
-    private fun launchNeedingPermissions(): ActivityController<MainActivity> {
-        // a fresh install on API 33+: notifications and usage access are both missing
-        shadowOf(appCtx as Application).denyPermissions(Manifest.permission.POST_NOTIFICATIONS)
+    private fun setUsageAccess(mode: Int) =
         shadowOf(appCtx.getSystemService(Context.APP_OPS_SERVICE) as AppOpsManager).setMode(
             AppOpsManager.OPSTR_GET_USAGE_STATS,
             android.os.Process.myUid(),
             appCtx.packageName,
-            AppOpsManager.MODE_IGNORED
+            mode
         )
+
+    private fun launchNeedingPermissions(): ActivityController<MainActivity> {
+        // a fresh install on API 33+: notifications and usage access are both missing
+        shadowOf(appCtx as Application).denyPermissions(Manifest.permission.POST_NOTIFICATIONS)
+        setUsageAccess(AppOpsManager.MODE_IGNORED)
         return launchMain()
     }
 

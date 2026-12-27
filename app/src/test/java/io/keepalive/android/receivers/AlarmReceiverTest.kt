@@ -4,9 +4,13 @@ import android.Manifest
 import android.app.ActivityManager
 import android.app.Application
 import android.app.NotificationManager
+import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
+import android.content.IntentFilter
+import android.os.Looper
 import androidx.test.core.app.ApplicationProvider
+import io.keepalive.android.AlertFromAlarm
 import io.keepalive.android.AppController
 import io.keepalive.android.doAlertCheck
 import io.keepalive.android.getAppSharedPreferences
@@ -17,6 +21,7 @@ import io.mockk.unmockkStatic
 import io.mockk.verify
 import org.junit.After
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotEquals
 import org.junit.Assert.assertTrue
 import org.junit.Before
@@ -24,6 +29,11 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.Shadows.shadowOf
+import org.robolectric.annotation.Config
+import org.robolectric.shadow.api.Shadow
+import org.robolectric.shadows.ShadowBroadcastPendingResult
+import java.util.concurrent.CountDownLatch
+import java.util.concurrent.TimeUnit
 
 private const val ALERT_FUNCTIONS_KT = "io.keepalive.android.AlertFunctionsKt"
 
@@ -113,6 +123,48 @@ class AlarmReceiverTest {
         AlarmReceiver().onReceive(appCtx, Intent())
 
         verify(exactly = 1) { doAlertCheck(any<Context>(), "periodic") }
+    }
+
+    // A receiver that is over no longer keeps the phone awake or the app running, which
+    // an alert that is sent without AlertService depends on
+
+    private fun deliverBySystem(): BroadcastReceiver.PendingResult {
+        val receiver = AlarmReceiver()
+        val intent = Intent("test.ALARM").putExtra("AlarmStage", "final")
+        appCtx.registerReceiver(receiver, IntentFilter("test.ALARM"), Context.RECEIVER_NOT_EXPORTED)
+        appCtx.sendBroadcast(intent)
+        shadowOf(Looper.getMainLooper()).idle()
+        appCtx.unregisterReceiver(receiver)
+
+        verify(exactly = 1) { doAlertCheck(any<Context>(), "final") }
+        wentAsync = shadowOf(receiver).wentAsync()
+        return shadowOf(receiver).originalPendingResult
+    }
+
+    private var wentAsync = false
+
+    @Test
+    @Config(sdk = [35])
+    fun `the receiver isn't over until an alert that it sends is done`() {
+        val alert = CountDownLatch(1)
+        every { doAlertCheck(any<Context>(), any()) } answers { AlertFromAlarm.running = alert }
+
+        val broadcast = Shadow.extract<ShadowBroadcastPendingResult>(deliverBySystem()).future
+
+        assertTrue(wentAsync)
+        Thread.sleep(200)
+        assertFalse("the alert is still being sent", broadcast.isDone)
+
+        alert.countDown()
+        broadcast.get(5, TimeUnit.SECONDS)
+    }
+
+    @Test
+    @Config(sdk = [35])
+    fun `the receiver is over right away when the service sends the alert`() {
+        deliverBySystem()
+
+        assertFalse(wentAsync)
     }
 
     @Test fun `onReceive swallows exceptions from doAlertCheck`() {

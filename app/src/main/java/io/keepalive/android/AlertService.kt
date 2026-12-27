@@ -2,7 +2,6 @@ package io.keepalive.android
 
 import android.app.Notification
 import android.app.Service
-import android.content.Context
 import android.content.Intent
 import android.content.SharedPreferences
 import android.content.pm.ServiceInfo
@@ -32,7 +31,6 @@ class AlertService : Service() {
 
     private lateinit var prefs: SharedPreferences
     private lateinit var wakeLock: PowerManager.WakeLock
-    private lateinit var alertNotificationHelper: AlertNotificationHelper
     private val handler = Handler(Looper.getMainLooper())
     private var timeoutRunnable: Runnable? = null
     private val wakeLockTag = "KeepAlive::AlertWakeLock"
@@ -44,6 +42,11 @@ class AlertService : Service() {
 
     /** Lock protecting the read-modify-write on [PREF_ALERT_STEPS_COMPLETED]. */
     private val stepLock = Any()
+
+    private val steps = object : AlertStepOps {
+        override fun isComplete(step: Int): Boolean = isStepComplete(step)
+        override fun markComplete(step: Int) = markStepComplete(step)
+    }
 
     override fun onBind(intent: Intent?): IBinder? = null
 
@@ -59,7 +62,6 @@ class AlertService : Service() {
         // With refcounting off, each acquire() just (re)extends the timeout and a
         // single release() in onDestroy() fully releases the lock.
         wakeLock.setReferenceCounted(false)
-        alertNotificationHelper = AlertNotificationHelper(this)
     }
 
     override fun onDestroy() {
@@ -98,12 +100,19 @@ class AlertService : Service() {
 
             // Always call startForeground() immediately. Android requires this shortly
             // after startForegroundService() — even if we're about to stop due to dedup.
-            ServiceCompat.startForeground(
-                this,
-                AppController.ALERT_SERVICE_NOTIFICATION_ID,
-                notification,
-                foregroundServiceTypes
-            )
+            var inBackground = false
+            try {
+                ServiceCompat.startForeground(
+                    this,
+                    AppController.ALERT_SERVICE_NOTIFICATION_ID,
+                    notification,
+                    foregroundServiceTypes
+                )
+            } catch (e: Exception) {
+                // Android can still refuse this after it let the service start
+                inBackground = true
+                DebugLogger.d("AlertService", getString(R.string.debug_log_alert_service_error, e.localizedMessage), e)
+            }
 
             // --- Idempotent step-tracking guard ---
             // Each alert intent carries a trigger timestamp that identifies the alert
@@ -159,7 +168,7 @@ class AlertService : Service() {
 
                     // send the alert; this may return before all processing is completed
                     //  (the location callback is async)
-                    sendAlert(this, prefs)
+                    sendAlert(this, steps, inBackground) { stopService() }
 
                 } catch (e: Exception) {
                     DebugLogger.d("AlertService", getString(R.string.debug_log_alert_service_error), e)
@@ -236,115 +245,5 @@ class AlertService : Service() {
             // the OS may delay the visibility of the notification so force it to be visible immediately
             .setForegroundServiceBehavior(NotificationCompat.FOREGROUND_SERVICE_IMMEDIATE)
             .build()
-    }
-
-    private fun sendWebhookRequest(context: Context, locationResult: LocationResult?) {
-        try {
-            val webhookConfigManager = WebhookConfigManager(this, null)
-            val webhookConfig = webhookConfigManager.getWebhookConfig()
-
-            val webhookSender = WebhookSender(this, webhookConfig)
-            webhookSender.sendRequest(locationResult, callback = webhookCallback(context))
-
-        } catch (e: Exception) {
-            DebugLogger.d("sendAlert", context.getString(R.string.debug_log_sending_webhook_failed, e.localizedMessage), e)
-        }
-    }
-
-    private fun webhookCallback(context: Context) : WebhookCallback {
-        return object : WebhookCallback {
-            override fun onSuccess(responseCode: Int) {
-
-                alertNotificationHelper.sendNotification(
-                    context.getString(R.string.webhook_request_success_notification_title),
-                    String.format(
-                        context.getString(R.string.webhook_request_success_notification_text),
-                        responseCode
-                    ),
-                    AppController.WEBHOOK_ALERT_SENT_NOTIFICATION_ID,
-                    true
-                )
-            }
-
-            override fun onFailure(responseCode: Int) {
-
-                alertNotificationHelper.sendNotification(
-                    context.getString(R.string.webhook_request_failure_notification_title),
-                    String.format(
-                        context.getString(R.string.webhook_request_failure_code_notification_text),
-                        responseCode
-                    ),
-                    AppController.WEBHOOK_ALERT_SENT_NOTIFICATION_ID,
-                    true
-                )
-            }
-
-            override fun onError(errorMessage: String) {
-
-                alertNotificationHelper.sendNotification(
-                    context.getString(R.string.webhook_request_failure_notification_title),
-                    String.format(
-                        context.getString(R.string.webhook_request_failure_error_notification_text),
-                        errorMessage
-                    ),
-                    AppController.WEBHOOK_ALERT_SENT_NOTIFICATION_ID,
-                    true
-                )
-            }
-        }
-    }
-
-    private fun sendAlert(context: Context, prefs: SharedPreferences) {
-        DebugLogger.d("sendAlert", context.getString(R.string.debug_log_sending_alert))
-
-        val alertSender = AlertMessageSender(context)
-
-        val steps = object : AlertStepOps {
-            override fun isComplete(step: Int): Boolean = isStepComplete(step)
-            override fun markComplete(step: Int) = markStepComplete(step)
-        }
-
-        val dispatcher = object : AlertDispatcher {
-            override val isUserUnlocked: Boolean get() = isUserUnlocked(context)
-            override val locationNeeded: Boolean
-                get() = prefs.getBoolean(PrefKeys.LOCATION_ENABLED, false) ||
-                        prefs.getBoolean(PrefKeys.WEBHOOK_LOCATION_ENABLED, false)
-            override val webhookEnabled: Boolean
-                get() = prefs.getBoolean(PrefKeys.WEBHOOK_ENABLED, false)
-
-            override fun cancelAreYouThereNotification() {
-                AlertNotificationHelper(context).cancelNotification(
-                    AppController.ARE_YOU_THERE_NOTIFICATION_ID
-                )
-
-                // the prompt is over, also for a phone call it was paused for
-                AreYouThereCallPause.stop(context)
-                AreYouThereAlarm.stop(context)
-            }
-            override fun dismissAreYouThereOverlay() {
-                AreYouThereOverlay.dismiss(context)
-
-                // also close the full-screen prompt activity if it is showing —
-                //  the alert is firing so the prompt is no longer actionable
-                AreYouThereActivity.finishActive()
-            }
-            override fun sendSmsAlert() = alertSender.sendAlertMessage()
-            override fun makeCall() = makeAlertCall(context)
-            override fun writeLastAlertAt(timestamp: Long) {
-                prefs.edit(commit = true) { putLong(PrefKeys.LAST_ALERT_AT, timestamp) }
-            }
-            override fun requestLocationAsync(onResult: (LocationResult) -> Unit) {
-                val helper = LocationHelper(context) { _, locationResult -> onResult(locationResult) }
-                helper.getLocationAndExecute()
-            }
-            override fun sendLocationSms(locationText: String) =
-                alertSender.sendLocationAlertMessage(locationText)
-            override fun sendWebhook(locationResult: LocationResult?) =
-                sendWebhookRequest(context, locationResult)
-            override fun stopService() = this@AlertService.stopService()
-            override fun now(): Long = System.currentTimeMillis()
-        }
-
-        runAlertSteps(steps, dispatcher)
     }
 }

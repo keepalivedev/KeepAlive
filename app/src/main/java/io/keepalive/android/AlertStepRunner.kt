@@ -1,5 +1,7 @@
 package io.keepalive.android
 
+import java.util.concurrent.atomic.AtomicInteger
+
 /**
  * Bit flags for the idempotent step tracker used during alert dispatch.
  *
@@ -22,7 +24,7 @@ interface AlertStepOps {
 
 /**
  * All side-effecting operations [runAlertSteps] needs. A production impl lives
- * inside [AlertService]; tests pass a fake that records calls.
+ * inside [sendAlert]; tests pass a fake that records calls.
  *
  * `locationNeeded` and `webhookEnabled` are read up-front so the sequencing
  * logic isn't coupled to preference storage. `now()` is injectable for
@@ -40,6 +42,9 @@ interface AlertDispatcher {
 
     /** True if the webhook delivery step is configured. */
     val webhookEnabled: Boolean
+
+    /** True without a foreground service. Android can stop the alert within a minute then. */
+    val runningInBackground: Boolean
 
     fun cancelAreYouThereNotification()
 
@@ -78,6 +83,8 @@ interface AlertDispatcher {
  *  6. `stopService` once everything is done (or, in the async path, from the
  *     location callback)
  *
+ * Without a foreground service, step 5 is [sendWebhookWhileLocating] instead.
+ *
  * Each step checks [AlertStepOps.isComplete] first and returns early if done.
  * This is how `START_REDELIVER_INTENT` resume works: completed steps are
  * skipped, incomplete steps are retried.
@@ -113,6 +120,10 @@ internal fun runAlertSteps(steps: AlertStepOps, disp: AlertDispatcher): Boolean 
 
     val locationNeeded = disp.locationNeeded
     val webhookEnabled = disp.webhookEnabled
+
+    if (disp.runningInBackground) {
+        return sendWebhookWhileLocating(steps, disp)
+    }
 
     // ---- Steps 3 & 4: Location SMS + Webhook ----
     if (locationNeeded) {
@@ -164,4 +175,42 @@ internal fun runAlertSteps(steps: AlertStepOps, disp: AlertDispatcher): Boolean 
 
     disp.stopService()
     return false
+}
+
+/**
+ * The last steps when Android can stop the alert within a minute. The location can take most of
+ * that and so can a slow webhook, so neither waits for the other: the webhook goes out without
+ * the location. The service is stopped when both are done.
+ *
+ * Returns the same as [runAlertSteps].
+ */
+private fun sendWebhookWhileLocating(steps: AlertStepOps, disp: AlertDispatcher): Boolean {
+    val unfinished = AtomicInteger(2)
+
+    fun finish(step: Int) {
+        steps.markComplete(step)
+        if (unfinished.decrementAndGet() == 0) {
+            disp.stopService()
+        }
+    }
+
+    if (disp.locationNeeded && !steps.isComplete(STEP_LOCATION_DONE)) {
+        try {
+            disp.requestLocationAsync { locationResult ->
+                disp.sendLocationSms(locationResult.formattedLocationString)
+                finish(STEP_LOCATION_DONE)
+            }
+        } catch (_: Exception) {
+            finish(STEP_LOCATION_DONE)
+        }
+    } else {
+        finish(STEP_LOCATION_DONE)
+    }
+
+    if (disp.webhookEnabled && !steps.isComplete(STEP_WEBHOOK_DONE)) {
+        disp.sendWebhook(null)
+    }
+    finish(STEP_WEBHOOK_DONE)
+
+    return unfinished.get() > 0
 }

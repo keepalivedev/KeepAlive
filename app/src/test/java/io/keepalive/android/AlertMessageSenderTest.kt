@@ -104,10 +104,25 @@ class AlertMessageSenderTest {
         verify(exactly = 0) { sms.sendMultipartTextMessage(any(), any(), any(), any(), any()) }
     }
 
-    @Test fun `blank phone or blank message is skipped entirely`() {
+    @Test fun `a contact without a message is sent the default one`() {
+        // Settings used to save a contact without a message, and it was then skipped here
+        // while the user was told that the contacts had been texted.
+        val defaultMessage = appCtx.getString(R.string.default_alert_message)
+        seedContacts(
+            contact("+15550000001", msg = ""),
+            contact("+15550000002", msg = "  ")
+        )
+        val sms = mockSms(emptyMap())
+
+        AlertMessageSender(appCtx, sms).sendAlertMessage()
+
+        verify(exactly = 1) { sms.sendTextMessage("+15550000001", null, defaultMessage, any(), null) }
+        verify(exactly = 1) { sms.sendTextMessage("+15550000002", null, defaultMessage, any(), null) }
+    }
+
+    @Test fun `blank phone is skipped entirely`() {
         seedContacts(
             contact("", msg = "help"),              // blank phone
-            contact("+15550000001", msg = ""),       // blank message
             contact("+15550000002", msg = "real")    // OK
         )
         val sms = mockSms(mapOf("real" to arrayListOf("real")))

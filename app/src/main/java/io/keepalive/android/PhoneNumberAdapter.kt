@@ -93,7 +93,7 @@ class PhoneNumberAdapter(
             currentItem.phoneNumber,
             Locale.getDefault().country
         )
-        holder.alertMessageText.text = currentItem.alertMessage
+        holder.alertMessageText.text = smsContactAlertMessage(holder.itemView.context, currentItem)
         holder.enabledSwitch.isChecked = currentItem.isEnabled
         holder.locationSwitch.isChecked = currentItem.includeLocation
 

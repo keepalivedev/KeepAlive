@@ -61,6 +61,12 @@ fun smsContactDisplayText(contact: SMSEmergencyContactSetting, formattedNumber: 
     return if (label.isNullOrEmpty()) formattedNumber else "$label: $formattedNumber"
 }
 
+// the message a contact is sent. Settings used to save contacts without one, and those were
+//  silently left out of every alert, so they get the default message instead
+fun smsContactAlertMessage(context: Context, contact: SMSEmergencyContactSetting): String {
+    return contact.alertMessage.ifBlank { context.getString(R.string.default_alert_message) }
+}
+
 // csv of the enabled contacts, as shown on the main screen and in the test alert dialog
 fun smsContactsDisplayString(
     contacts: List<SMSEmergencyContactSetting>,
@@ -365,6 +371,20 @@ fun isUserUnlocked(context: Context): Boolean {
         userManager?.isUserUnlocked ?: false
     } else {
         true
+    }
+}
+
+// whether the app was stopped until it was started just now, by a force stop for example. from
+//  API 35 on Android can send the boot intents then too, and only there is it possible to tell
+fun startedFromStopped(context: Context): Boolean {
+    if (Build.VERSION.SDK_INT < Build.VERSION_CODES.VANILLA_ICE_CREAM) return false
+
+    return try {
+        val activityManager = context.getSystemService(Context.ACTIVITY_SERVICE) as ActivityManager
+        activityManager.getHistoricalProcessStartReasons(1).firstOrNull()?.wasForceStopped() == true
+    } catch (e: Exception) {
+        Log.e("startedFromStopped", "Unable to tell how the app was started", e)
+        false
     }
 }
 

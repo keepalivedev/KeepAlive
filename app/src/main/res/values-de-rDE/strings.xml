@@ -318,6 +318,8 @@
     <string name="debug_log_alert_service_stop">Alarmdienst wird gestoppt</string>
     <string name="debug_log_alert_service_error">Fehler im Alarmdienst aufgetreten: %1$s</string>
     <string name="debug_log_failed_to_start_alert_service">AlertService konnte nicht gestartet werden: %1$s</string>
+    <string name="debug_log_alert_without_service">AlertService kann nicht gestartet werden, der Alarm wird ohne ihn gesendet</string>
+    <string name="debug_log_alert_retry">Niemand wurde benachrichtigt, der Alarm wird in %1$d Minuten erneut gesendet</string>
     <string name="debug_log_auto_restart_monitoring">Automatischer Neustart der Überwachung ist aktiviert, Alarm wird neu gestartet…</string>
     <string name="debug_log_sending_warning_sms">Sende Warn-SMS an %1$s</string>
 

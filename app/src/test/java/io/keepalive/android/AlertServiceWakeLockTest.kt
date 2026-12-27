@@ -4,6 +4,7 @@ import android.content.Context
 import android.content.Intent
 import android.os.PowerManager
 import androidx.test.core.app.ApplicationProvider
+import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertTrue
@@ -12,6 +13,7 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.Robolectric
 import org.robolectric.RobolectricTestRunner
+import org.robolectric.Shadows.shadowOf
 
 /**
  * Wake-lock lifecycle tests for [AlertService].
@@ -62,6 +64,22 @@ class AlertServiceWakeLockTest {
         val wakeLock = wakeLockOf(controller.get())
 
         assertTrue("onStartCommand must acquire", wakeLock.isHeld)
+
+        controller.get().onDestroy()
+    }
+
+    @Test fun `the alert goes ahead when the service can't run in the foreground`() {
+        // Android refuses startForeground() for a service that was started in the
+        // background. That used to stop the service before anyone was contacted.
+        val controller = Robolectric.buildService(
+            AlertService::class.java, newAlertIntent(triggerTimestamp = 10_000L)).create()
+        shadowOf(controller.get()).setThrowInStartForeground(
+            IllegalStateException("Test injection: ForegroundServiceStartNotAllowedException"))
+
+        controller.startCommand(0, 1)
+
+        // saved right before the alert is sent, which happens on another thread
+        assertEquals(10_000L, getAppSharedPreferences(appCtx).getLong("AlertTriggerTimestamp", 0L))
 
         controller.get().onDestroy()
     }

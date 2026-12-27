@@ -86,6 +86,9 @@ class AlarmReceiver : BroadcastReceiver() {
                 doAlertCheck(context, alarmStage)
             }
 
+            // if the alert is sent from here then this can't be over until that is done
+            AlertFromAlarm.keepAlive(this)
+
             Log.d(tag, "AlarmReceiver.onReceive() finished")
 
         } catch (e: Exception) {

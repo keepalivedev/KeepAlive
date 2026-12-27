@@ -281,20 +281,32 @@ open class LocationHelperBase(
 
                 val geocoder = Geocoder(context, Locale.getDefault())
 
-                val geocodeListener = Geocoder.GeocodeListener { addresses ->
+                val geocodeListener = object : Geocoder.GeocodeListener {
 
-                    Log.d(
-                        "geocodeLocAndExecute",
-                        "listener done, geocode result: $addresses"
-                    )
-                    val addressString = processGeocodeResult(addresses)
+                    override fun onGeocode(addresses: List<Address>) {
+                        Log.d(
+                            "geocodeLocAndExecute",
+                            "listener done, geocode result: $addresses"
+                        )
+                        val addressString = processGeocodeResult(addresses)
 
-                    locationResult.geocodedAddress = addressString
-                    locationResult.formattedLocationString = buildGeocodedLocationStr(addressString, loc)
+                        locationResult.geocodedAddress = addressString
+                        locationResult.formattedLocationString = buildGeocodedLocationStr(addressString, loc)
 
-                    // execute the callback with the new location string
-                    stopGeocodingTimeoutHandler()
-                    executeCallback(locationResult)
+                        // execute the callback with the new location string
+                        stopGeocodingTimeoutHandler()
+                        executeCallback(locationResult)
+                    }
+
+                    // this does nothing by default, which left the alert waiting for the timeout
+                    override fun onError(errorMessage: String?) {
+                        Log.d("geocodeLocAndExecute", "listener error: $errorMessage")
+                        DebugLogger.d("geocodeLocationAndExecute", context.getString(R.string.debug_log_failed_geocoding_gps_coordinates))
+
+                        // the location string already has the coordinates
+                        stopGeocodingTimeoutHandler()
+                        executeCallback(locationResult)
+                    }
                 }
 
                 geocoder.getFromLocation(loc.latitude, loc.longitude, 1, geocodeListener)
@@ -418,5 +430,9 @@ data class LocationResult(
     var longitude: Double,
     var accuracy: Float,
     var geocodedAddress: String,
+
+    // always set last. an alert that runs out of time reads this while the lookup is still
+    //  going on in another thread
+    @Volatile
     var formattedLocationString: String
 )

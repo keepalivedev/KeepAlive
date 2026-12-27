@@ -14,6 +14,7 @@ import android.widget.ScrollView
 import android.widget.TextView
 import androidx.appcompat.app.AlertDialog
 import androidx.appcompat.widget.SwitchCompat
+import androidx.recyclerview.widget.RecyclerView
 import androidx.test.core.app.ApplicationProvider
 import org.junit.After
 import org.junit.Assert.assertEquals
@@ -186,6 +187,78 @@ class SettingsActivityTest {
 
     @Test fun `a blank label is saved as no label`() {
         assertNull(addContactThroughDialog("   ").label)
+    }
+
+    // ---- a contact always has a message --------------------------------------
+
+    private fun openAddContactDialog(activity: SettingsActivity): AlertDialog {
+        activity.findViewById<Button>(R.id.addButton).performClick()
+        return ShadowDialog.getLatestDialog() as AlertDialog
+    }
+
+    private fun AlertDialog.type(viewId: Int, text: String) =
+        findViewById<EditText>(viewId)!!.setText(text)
+
+    private fun AlertDialog.addButton(): Button = getButton(AlertDialog.BUTTON_POSITIVE)
+
+    @Test fun `every new contact starts with the default message, not just the first`() {
+        // the second contact used to start empty, could be saved like that, and was then
+        //  left out of every alert
+        shadowOf(appCtx as Application).grantPermissions(Manifest.permission.SEND_SMS)
+        seedEnabledContact()
+        val dialog = openAddContactDialog(launch())
+
+        dialog.type(R.id.phoneNumberInput, "5550101")
+        dialog.addButton().performClick()
+        shadowOf(Looper.getMainLooper()).idle()
+
+        val saved: MutableList<SMSEmergencyContactSetting> =
+            loadJSONSharedPreference(getAppSharedPreferences(appCtx), "PHONE_NUMBER_SETTINGS")
+        assertEquals(2, saved.size)
+        assertEquals(appCtx.getString(R.string.default_alert_message), saved[1].alertMessage)
+    }
+
+    @Test fun `editing a contact saved without a message fills in the default one`() {
+        getAppSharedPreferences(appCtx).edit().putString(
+            PrefKeys.PHONE_NUMBER_SETTINGS,
+            """[{"phoneNumber":"5550100","alertMessage":"","isEnabled":true,"includeLocation":false}]"""
+        ).commit()
+        val contacts = launch().findViewById<RecyclerView>(R.id.recyclerView)
+
+        contacts.findViewHolderForAdapterPosition(0)!!.itemView.performClick()
+
+        val dialog = ShadowDialog.getLatestDialog() as AlertDialog
+        assertEquals(appCtx.getString(R.string.default_alert_message),
+            dialog.findViewById<EditText>(R.id.alertMessageInput)!!.text.toString())
+    }
+
+    @Test fun `a contact cannot be added without a phone number`() {
+        val dialog = openAddContactDialog(launch())
+
+        dialog.type(R.id.alertMessageInput, "Please check on me")
+
+        assertFalse(dialog.addButton().isEnabled)
+    }
+
+    @Test fun `a contact cannot be added with a message of only spaces`() {
+        val dialog = openAddContactDialog(launch())
+
+        dialog.type(R.id.phoneNumberInput, "5550101")
+        dialog.type(R.id.alertMessageInput, "   ")
+
+        assertFalse(dialog.addButton().isEnabled)
+    }
+
+    @Test fun `a cancelled dialog does not affect the next one`() {
+        val activity = launch()
+        val cancelled = openAddContactDialog(activity)
+        cancelled.type(R.id.alertMessageInput, "")
+        cancelled.dismiss()
+
+        val dialog = openAddContactDialog(activity)
+        dialog.type(R.id.phoneNumberInput, "5550101")
+
+        assertTrue(dialog.addButton().isEnabled)
     }
 
     // ---- SMS permission asked for when it becomes needed --------------------

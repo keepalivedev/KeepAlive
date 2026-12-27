@@ -319,6 +319,8 @@
     <string name="debug_log_alert_service_stop">Deteniendo el servicio de alerta</string>
     <string name="debug_log_alert_service_error">Ocurrió un error en el servicio de alerta: %1$s</string>
     <string name="debug_log_failed_to_start_alert_service">Error al iniciar AlertService: %1$s</string>
+    <string name="debug_log_alert_without_service">No se puede iniciar AlertService; la alerta se envía sin él</string>
+    <string name="debug_log_alert_retry">No se avisó a nadie; se volverá a intentar enviar la alerta en %1$d minutos</string>
     <string name="debug_log_auto_restart_monitoring">El reinicio automático del monitoreo está activado, reiniciando la alarma…</string>
     <string name="debug_log_sending_warning_sms">Enviando SMS de advertencia a %1$s</string>
 

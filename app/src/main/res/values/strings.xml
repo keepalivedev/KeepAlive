@@ -334,6 +334,8 @@
     <string name="debug_log_alert_service_stop">Stopping Alert Service</string>
     <string name="debug_log_alert_service_error">Error occurred in the Alert Service: %1$s</string>
     <string name="debug_log_failed_to_start_alert_service">Failed to start AlertService: %1$s</string>
+    <string name="debug_log_alert_without_service">Unable to start AlertService, sending the alert without it</string>
+    <string name="debug_log_alert_retry">Nobody was contacted, trying to send the alert again in %1$d minutes</string>
     <string name="debug_log_auto_restart_monitoring">Auto-Restart Monitoring is enabled, restarting alarm…</string>
     <string name="debug_log_sending_warning_sms">Sending warning SMS to %1$s</string>
 

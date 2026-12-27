@@ -9,8 +9,8 @@ import java.util.Calendar
 
 /**
  * The one place that decides what to do with the saved alarm state when
- * something other than the alarm itself asks: a reboot, a package replace, or
- * the watchdog.
+ * something other than the alarm itself asks: a reboot, a package replace, the
+ * watchdog, or the app being opened.
  *
  * The state is `last_alarm_stage` and `NextAlarmTimestamp`, both written by
  * [setAlarm] into device-protected storage on every API level. That copy is
@@ -30,7 +30,7 @@ object AlarmRecovery {
 
     val stateLock = Any()
 
-    enum class Source { BOOT, PACKAGE_REPLACED, WATCHDOG }
+    enum class Source { BOOT, PACKAGE_REPLACED, WATCHDOG, APP_OPENED }
 
     // how far past its scheduled time an alarm must be before the watchdog treats
     //  it as dropped rather than merely late. inexact alarms below API 31 may be
@@ -44,6 +44,23 @@ object AlarmRecovery {
 
     // slack on top of the furthest a legitimate alarm could land
     private const val PLAUSIBILITY_SLACK_MINUTES = 24 * 60
+
+    // the main screen counts down to the saved alarm time, which can be there without an
+    //  alarm: a backup restored on a new phone brings the settings but not the alarm or the
+    //  watchdog, a force stop cancels both, and Android drops exact alarms when they are no
+    //  longer allowed. there is no way to ask Android whether it still has an alarm, but
+    //  setting it again for the same time changes nothing if it does.
+    // a saved time that has passed is left alone: the main screen doesn't show monitoring
+    //  as active then and offers to restart it
+    fun restoreOnAppOpened(context: Context) {
+        synchronized(stateLock) {
+            val savedTimestamp = getAppSharedPreferences(context).getLong(PrefKeys.NEXT_ALARM_TIMESTAMP, 0L)
+
+            if (savedTimestamp > System.currentTimeMillis()) {
+                restore(context, Source.APP_OPENED)
+            }
+        }
+    }
 
     fun restore(context: Context, source: Source) {
         synchronized(stateLock) {
@@ -129,11 +146,11 @@ object AlarmRecovery {
 
                 // Re-arm rather than calling doAlertCheck() from a WorkManager thread. A
                 //  job holds no foreground-service exemption, so dispatching the alert
-                //  from here would fail to start AlertService on API 31+ (see the comment
-                //  in ProductionAlertCheckDeps.dispatchFinalAlert) while still recording
-                //  "alert_sent". Putting the alarm back means the check runs from
-                //  AlarmReceiver, which does hold the exemption, and setAlarm() uses
-                //  setAlarmClock() for a final stage, which Doze cannot defer.
+                //  from here could fail to start AlertService on API 31+ (see the comment
+                //  in ProductionAlertCheckDeps.startAlertService). Putting the alarm back
+                //  means the check runs from AlarmReceiver, which does hold the exemption,
+                //  and setAlarm() uses setAlarmClock() for a final stage, which Doze cannot
+                //  defer.
                 setAlarm(context, now, REARM_DELAY_MINUTES, stage, null)
                 if (stage == "final") {
                     // a force stop cancels the prompt along with the alarm; give the
@@ -145,12 +162,18 @@ object AlarmRecovery {
                 return
             }
 
-            // --- reboot or package replace: this process holds the FGS exemption ---
+            // --- reboot, package replace or app opened: this process holds the FGS exemption ---
 
             if (msUntilSaved > 0) {
                 // the alarm was cancelled but its schedule is still right: put it back
                 //  for the same time rather than running a check early.
-                if (savedStage == "final") {
+                if (savedStage == "final" && source == Source.APP_OPENED && AreYouThereRepost.isPromptUp(context)) {
+                    // Opening the app doesn't take the prompt away, so leave it as it is: it
+                    //  can be waiting for a phone call to end. Only the timer that repeats it
+                    //  can be gone, along with the alarm. Run that soon, the call can be over
+                    //  already and the alert close.
+                    AreYouThereRepost.schedule(context, AppController.ARE_YOU_THERE_ALARM_RETRY_MS)
+                } else if (savedStage == "final") {
                     // The "Are you there?" prompt did not survive: the process and its
                     //  overlay are gone and the notification was cancelled. Keep the
                     //  escalation on its original clock (a final is exact and ignores

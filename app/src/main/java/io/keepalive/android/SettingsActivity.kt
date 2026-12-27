@@ -750,15 +750,19 @@ class SettingsActivity : AppCompatActivity() {
         setting?.let {
             phoneNumberInput.setText(it.phoneNumber)
             labelInput.setText(it.label ?: "")
-            alertMessageInput.setText(it.alertMessage)
+            alertMessageInput.setText(smsContactAlertMessage(this, it))
             enabledSwitch.isChecked = it.isEnabled
             locationSwitch.isChecked = it.includeLocation
         }
 
-        // if there aren't any contacts yet, give the user a default alert message
-        if (phoneNumberAdapter.itemCount == 0) {
+        // every new contact starts with the default alert message, an empty one can't be sent
+        if (setting == null) {
             alertMessageInput.setText(getString(R.string.default_alert_message))
         }
+
+        // these are shared by all of the dialogs, so clear what the last one left behind
+        contactSMSPhoneValid = !setting?.phoneNumber.isNullOrEmpty()
+        alertMessageValid = true
 
         // set the title and positive button text based on whether this is a new or existing setting
         var dialogTitle = getString(R.string.edit_emergency_contact_title)
@@ -927,7 +931,7 @@ class SettingsActivity : AppCompatActivity() {
 
             // if this is the alert message then we want to make sure it
             //  not more than 160 characters or empty
-            val validMessage = s.length <= AppController.SMS_MESSAGE_MAX_LENGTH && s.isNotEmpty()
+            val validMessage = s.length <= AppController.SMS_MESSAGE_MAX_LENGTH && s.isNotBlank()
 
             // if the current alert message is valid and so is the SMS phone number
             if (validMessage && contactSMSPhoneValid) {

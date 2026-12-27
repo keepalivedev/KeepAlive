@@ -319,6 +319,8 @@
         <string name="debug_log_alert_service_stop">Arresto del servizio di avviso</string>  
         <string name="debug_log_alert_service_error">Si è verificato un errore nel servizio di avviso: %1$s</string>
         <string name="debug_log_failed_to_start_alert_service">Impossibile avviare AlertService: %1$s</string>
+        <string name="debug_log_alert_without_service">Impossibile avviare AlertService, l\'avviso viene inviato senza</string>
+        <string name="debug_log_alert_retry">Nessuno è stato avvisato, nuovo tentativo di invio dell\'avviso tra %1$d minuti</string>
         <string name="debug_log_auto_restart_monitoring">Il riavvio automatico del monitoraggio è attivato, riavvio dell\'allarme…</string>
         <string name="debug_log_sending_warning_sms">Invio di un SMS di avviso a %1$s</string>  
       

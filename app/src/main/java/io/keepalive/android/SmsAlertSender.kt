@@ -188,7 +188,7 @@ class AlertMessageSender @JvmOverloads constructor(
         // one per contact — the old code re-registered inside the loop, so every
         // receiver fired on the first broadcast and all of them unregistered
         // themselves, leaving the remaining results unreported.
-        data class PendingSms(val contact: SMSEmergencyContactSetting, val parts: ArrayList<String>)
+        data class PendingSms(val contact: SMSEmergencyContactSetting, val message: String, val parts: ArrayList<String>)
         val pendingSmsList = mutableListOf<PendingSms>()
         var expectedBroadcasts = 0
         for (contact in smsContacts) {
@@ -197,12 +197,9 @@ class AlertMessageSender @JvmOverloads constructor(
                 DebugLogger.d("sendAlertMessage", context.getString(R.string.debug_log_sms_phone_blank))
                 continue
             }
-            if (contact.alertMessage.isEmpty()) {
-                Log.d("sendAlertMessage", "Alert message is blank, skipping...")
-                continue
-            }
-            val parts = divideSms(smsManager, contact.alertMessage)
-            pendingSmsList.add(PendingSms(contact, parts))
+            val message = smsContactAlertMessage(context, contact)
+            val parts = divideSms(smsManager, message)
+            pendingSmsList.add(PendingSms(contact, message, parts))
             expectedBroadcasts += parts.size
         }
 
@@ -246,7 +243,7 @@ class AlertMessageSender @JvmOverloads constructor(
         }
 
         // Now actually send the messages.
-        for ((contact, messageParts) in pendingSmsList) {
+        for ((contact, message, messageParts) in pendingSmsList) {
 
             DebugLogger.d("sendAlertMessage", context.getString(R.string.debug_log_sending_text_message_to, maskPhoneNumber(contact.phoneNumber)))
 
@@ -282,7 +279,7 @@ class AlertMessageSender @JvmOverloads constructor(
 
                     // send a single part SMS message
                     smsManager.sendTextMessage(contact.phoneNumber, null,
-                        contact.alertMessage, sentPI, null)
+                        message, sentPI, null)
                 }
 
             } catch (e: Exception) {
