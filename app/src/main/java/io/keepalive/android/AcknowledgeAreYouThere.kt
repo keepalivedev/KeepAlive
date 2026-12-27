@@ -24,6 +24,7 @@ object AcknowledgeAreYouThere {
         val sharedPrefs = getAppSharedPreferences(context)
 
         dismissPrompt(context)
+        AlertSmsQueue.stop(context)
 
         // Clear the Direct Boot notification flag in case it's still set, and
         // record the acknowledgement as activity in device-protected storage.

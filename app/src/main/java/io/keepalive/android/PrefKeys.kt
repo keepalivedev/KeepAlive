@@ -46,6 +46,9 @@ object PrefKeys {
     const val NEXT_ALARM_TIMESTAMP = "NextAlarmTimestamp"
     const val LAST_ALERT_AT = "LastAlertAt"
 
+    // the texts of the last alert, in device-protected storage (see AlertSmsQueue)
+    const val ALERT_SMS_QUEUE = "alert_sms_queue"
+
     // when the user was last notified about a revoked SMS permission
     const val SMS_PERMISSION_NOTIFIED_AT = "sms_permission_notified_at"
 

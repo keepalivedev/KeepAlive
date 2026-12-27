@@ -21,7 +21,7 @@ object AlertFromAlarm {
     internal var running: CountDownLatch? = null
 
     /** Starts sending the alert. [onNotSent] is called if that fails before anyone was contacted. */
-    fun send(context: Context, onNotSent: () -> Unit) {
+    fun send(context: Context, alertAt: Long, onNotSent: () -> Unit) {
         DebugLogger.d("AlertFromAlarm", context.getString(R.string.debug_log_alert_without_service))
 
         val done = CountDownLatch(1)
@@ -44,7 +44,7 @@ object AlertFromAlarm {
         thread {
             try {
                 // a receiver's own context can't register or bind anything
-                sendAlert(context.applicationContext, steps, inBackground = true) { done.countDown() }
+                sendAlert(context.applicationContext, alertAt, steps, inBackground = true) { done.countDown() }
             } catch (e: Exception) {
                 DebugLogger.d("AlertFromAlarm", context.getString(R.string.debug_log_alert_service_error, e.localizedMessage), e)
 

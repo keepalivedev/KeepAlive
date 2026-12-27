@@ -314,7 +314,6 @@
     <string name="debug_log_last_device_activity">Последнее событие использования было %1$s из %2$s в %3$s UTC</string>
     <string name="debug_log_location_power_mode_warning">Режим экономии энергии для определения местоположения может помешать нам получить данные о местоположении: %1$s</string>
     <string name="debug_log_power_and_idle_status">В режиме энергосбережения? %1$b. Устройство находится в режиме ожидания? %2$b</string>
-    <string name="debug_log_failed_registering_sms_sent_receiver">Не удалось зарегистрировать приёмник отправленных SMS.</string>
     <string name="debug_log_failed_getting_sms_sub_id">Не удалось получить ID подписки на SMS по умолчанию.</string>
     <string name="debug_log_alert_service_start">Запуск службы оповещения</string>
     <string name="debug_log_alert_service_stop">Остановка службы оповещения</string>
@@ -401,7 +400,9 @@
     <!-- SMSSentReceiver.kt -->
     <string name="debug_log_sms_sent">SMS отправлено!</string>
     <string name="debug_log_sms_send_error">Ошибка отправки SMS: %1$s</string>
-    <string name="debug_log_sms_receiver_not_registered">Приёмник не зарегистрирован</string>
+    <string name="debug_log_sms_retrying">Повторная отправка неотправленных SMS-оповещений, попытка %1$d, количество сообщений: %2$d</string>
+    <string name="debug_log_sms_retry_stopped">Неотправленные SMS-оповещения больше не будут отправляться повторно</string>
+    <string name="debug_log_sms_retry_gave_up">Не удалось отправить SMS-оповещение, попытки прекращены</string>
 
     <!-- BootBroadcastReceiver.kt -->
     <string name="debug_log_boot_completed">Загрузка завершена!? %1$s</string>

@@ -18,6 +18,7 @@ import android.text.method.LinkMovementMethod
 import android.util.Log
 import android.view.Menu
 import android.view.MenuItem
+import android.view.MotionEvent
 import android.view.View
 import android.view.ViewGroup
 import android.widget.Button
@@ -105,6 +106,15 @@ class MainActivity : AppCompatActivity() {
             continuePermissionRequests = false
             requestNextPermission()
         }
+    }
+
+    // someone is there, so the last alert doesn't have to be sent anymore. not in onResume(),
+    //  which also runs when a call or a notification lights up a phone without a lock screen
+    override fun dispatchTouchEvent(event: MotionEvent): Boolean {
+        if (event.actionMasked == MotionEvent.ACTION_DOWN) {
+            AlertSmsQueue.stop(this)
+        }
+        return super.dispatchTouchEvent(event)
     }
 
     override fun onSaveInstanceState(outState: Bundle) {

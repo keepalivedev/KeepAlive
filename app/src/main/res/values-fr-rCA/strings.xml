@@ -313,7 +313,6 @@
     <string name="debug_log_last_device_activity">Le dernier événement d\'utilisation était %1$s de %2$s à %3$s UTC</string>
     <string name="debug_log_location_power_mode_warning">Le mode d\'économie d\'énergie de localisation peut nous empêcher d\'obtenir la localisation : %1$s</string>
     <string name="debug_log_power_and_idle_status">En mode économie d\'énergie ? %1$b. L\'appareil est-il en veille ? %2$b</string>
-    <string name="debug_log_failed_registering_sms_sent_receiver">Échec de l\'enregistrement du récepteur SMS envoyé.</string>
     <string name="debug_log_failed_getting_sms_sub_id">Échec de l\'obtention de l\'ID d\'abonnement SMS par défaut.</string>
     <string name="debug_log_alert_service_start">Démarrage du service d\'alerte</string>
     <string name="debug_log_alert_service_stop">Arrêt du service d\'alerte</string>
@@ -400,7 +399,9 @@
     <!-- SMSSentReceiver.kt -->
     <string name="debug_log_sms_sent">SMS envoyé!</string>
     <string name="debug_log_sms_send_error">Erreur d\'envoi du SMS: %1$s</string>
-    <string name="debug_log_sms_receiver_not_registered">Récepteur non enregistré</string>
+    <string name="debug_log_sms_retrying">Nouvel envoi des SMS d\'alerte échoués, tentative %1$d, nombre de messages: %2$d</string>
+    <string name="debug_log_sms_retry_stopped">Les SMS d\'alerte échoués ne seront plus renvoyés</string>
+    <string name="debug_log_sms_retry_gave_up">Impossible d\'envoyer le SMS d\'alerte, abandon des tentatives</string>
 
     <!-- BootBroadcastReceiver.kt -->
     <string name="debug_log_boot_completed">Démarrage terminé!? %1$s</string>

@@ -311,7 +311,6 @@
     <string name="debug_log_last_device_activity">最后一次使用事件为 %1$s，来自 %2$s，时间为 %3$s UTC</string>
     <string name="debug_log_location_power_mode_warning">定位省电模式可能使我们无法获取位置：%1$s</string>
     <string name="debug_log_power_and_idle_status">处于省电模式？%1$b。设备处于闲置状态？%2$b</string>
-    <string name="debug_log_failed_registering_sms_sent_receiver">注册短信发送接收器失败。</string>
     <string name="debug_log_failed_getting_sms_sub_id">获取默认短信订阅 ID 失败。</string>
     <string name="debug_log_alert_service_start">正在启动提醒服务</string>
     <string name="debug_log_alert_service_stop">正在停止提醒服务</string>
@@ -398,7 +397,9 @@
     <!-- SMSSentReceiver.kt -->
     <string name="debug_log_sms_sent">短信已发送！</string>
     <string name="debug_log_sms_send_error">短信发送错误：%1$s</string>
-    <string name="debug_log_sms_receiver_not_registered">接收器未注册</string>
+    <string name="debug_log_sms_retrying">正在重新发送失败的提醒短信，第 %1$d 次重试，短信数量：%2$d</string>
+    <string name="debug_log_sms_retry_stopped">不再重新发送失败的提醒短信</string>
+    <string name="debug_log_sms_retry_gave_up">提醒短信无法发送，已放弃重试</string>
 
     <!-- BootBroadcastReceiver.kt -->
     <string name="debug_log_boot_completed">启动完成！？%1$s</string>

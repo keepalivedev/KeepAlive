@@ -9,6 +9,7 @@ import io.mockk.mockk
 import io.mockk.slot
 import io.mockk.verify
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertSame
@@ -22,38 +23,12 @@ import org.robolectric.annotation.Config
 import org.robolectric.shadows.ShadowSmsManager
 
 /**
- * Tests for [AlertMessageSender.sendAlertMessage] batching + single-receiver
- * registration.
- *
- * Regression guards against the pre-fix behavior where a new SMSSentReceiver
- * was registered inside the per-contact loop, causing N receivers to fire on
- * the first SMS_SENT broadcast and the remaining N-1 results to go unreported.
+ * Tests for what [AlertMessageSender] sends and to whom. Sending again what failed is
+ * covered by AlertSmsRetryTest.
  */
 @RunWith(RobolectricTestRunner::class)
-// sendAlertMessage branches at API T (33) on registerReceiver flags.
-// Pre-33 uses ContextCompat with a synthesized RECEIVER_NOT_EXPORTED
-// permission — real devices accept it (manifest merger adds the perm) but
-// Robolectric's sandboxed manifest doesn't, causing registerReceiver to
-// throw. Production behavior there is covered via instrumented tests on
-// emulators at API 22/28. Unit tests stay at T+ where the runtime APIs
-// are direct.
 @Config(sdk = [33, 34, 35, 36])
 class AlertMessageSenderTest {
-
-    /**
-     * Reads the list of currently-registered receivers from Robolectric's
-     * `ShadowApplication`. More reliable than a ContextWrapper override —
-     * `ContextCompat.registerReceiver` takes different code paths per SDK
-     * that can bypass overridden `registerReceiver` signatures, but all
-     * paths ultimately register with the application which the shadow
-     * tracks uniformly.
-     */
-    private fun registeredSMSSentReceiverCount(): Int {
-        val shadowApp = org.robolectric.Shadows.shadowOf(appCtx as android.app.Application)
-        return shadowApp.registeredReceivers.count { wrapper ->
-            wrapper.broadcastReceiver is io.keepalive.android.receivers.SMSSentReceiver
-        }
-    }
 
     private val appCtx: Context = ApplicationProvider.getApplicationContext()
     private val gson = Gson()
@@ -92,14 +67,12 @@ class AlertMessageSenderTest {
 
     // ---- tests -------------------------------------------------------------
 
-    @Test fun `no contacts enabled means no receiver registered and no sends`() {
+    @Test fun `no contacts enabled means no sends`() {
         seedContacts(contact("+15551111111", enabled = false))
         val sms = mockSms(emptyMap())
 
         AlertMessageSender(appCtx, sms).sendAlertMessage()
 
-        assertEquals("no receiver should register when nothing will be sent",
-            0, registeredSMSSentReceiverCount())
         verify(exactly = 0) { sms.sendTextMessage(any(), any(), any(), any(), any()) }
         verify(exactly = 0) { sms.sendMultipartTextMessage(any(), any(), any(), any(), any()) }
     }
@@ -129,17 +102,15 @@ class AlertMessageSenderTest {
 
         AlertMessageSender(appCtx, sms).sendAlertMessage()
 
-        assertEquals(1, registeredSMSSentReceiverCount())
+        verify(exactly = 1) { sms.sendTextMessage(any(), any(), any(), any(), any()) }
         verify(exactly = 1) { sms.sendTextMessage("+15550000002", null, "real", any(), null) }
     }
 
-    @Test fun `single contact with single-part message registers one receiver and sends once`() {
+    @Test fun `single contact with single-part message sends once`() {
         val sms = mockSms(mapOf("help" to arrayListOf("help")))
 
         AlertMessageSender(appCtx, sms).sendAlertMessage()
 
-        assertEquals("exactly one SMSSentReceiver should be registered per batch",
-            1, registeredSMSSentReceiverCount())
         verify(exactly = 1) { sms.sendTextMessage("+15551111111", null, "help", any(), null) }
         verify(exactly = 0) { sms.sendMultipartTextMessage(any(), any(), any(), any(), any()) }
     }
@@ -167,10 +138,7 @@ class AlertMessageSenderTest {
         assertSame(pisSlot.captured[0], pisSlot.captured[1])
     }
 
-    @Test fun `multiple contacts register a single receiver, not one per contact`() {
-        // This is the fix: before, the receiver was registered inside the loop
-        // (one per contact). With 3 contacts we'd see 3 registrations. After
-        // the fix we should see exactly 1.
+    @Test fun `every contact is texted`() {
         seedContacts(
             contact("+15550000001"),
             contact("+15550000002"),
@@ -180,20 +148,15 @@ class AlertMessageSenderTest {
 
         AlertMessageSender(appCtx, sms).sendAlertMessage()
 
-        assertEquals("exactly ONE receiver per batch — not one per contact",
-            1, registeredSMSSentReceiverCount())
         verify(exactly = 3) { sms.sendTextMessage(any(), any(), any(), any(), any()) }
     }
 
-    @Test fun `null smsManager short-circuits with no sends and no receiver`() {
-        AlertMessageSender(appCtx, smsManager = null).sendAlertMessage()
-        assertEquals(0, registeredSMSSentReceiverCount())
+    @Test fun `null smsManager leaves nothing to retry`() {
+        AlertMessageSender(appCtx, smsManager = null).sendAlertMessage(alertAt = System.currentTimeMillis())
+        assertFalse(AlertSmsQueue.hasUnsent(appCtx))
     }
 
-    @Test fun `mix of single-part and multi-part contacts produces one receiver`() {
-        // expectedBroadcasts should be the sum across contacts (1 + 2 = 3).
-        // We verify the receiver registration count and the send call counts;
-        // the SMSSentReceiver counter itself is covered in SMSSentReceiverTest.
+    @Test fun `single-part and multi-part contacts can be mixed`() {
         seedContacts(
             contact("+15550000001", msg = "short"),
             contact("+15550000002", msg = "long one")
@@ -205,7 +168,6 @@ class AlertMessageSenderTest {
 
         AlertMessageSender(appCtx, sms).sendAlertMessage()
 
-        assertEquals(1, registeredSMSSentReceiverCount())
         verify(exactly = 1) { sms.sendTextMessage("+15550000001", null, "short", any(), null) }
         verify(exactly = 1) { sms.sendMultipartTextMessage("+15550000002", null, any(), any(), null) }
     }
@@ -384,7 +346,6 @@ class AlertMessageSenderTest {
         }
         assertSplitHolds(longUcs2Text, parts.captured)
         assertEquals("one sent result is expected per part", parts.captured.size, sentIntents.captured.size)
-        assertEquals(1, registeredSMSSentReceiverCount())
     }
 
     @Test fun `test warning and alert both go out when divideMessage is refused`() {
@@ -424,7 +385,7 @@ class AlertMessageSenderTest {
 
         val shadow = shadowOf(sms)
         assertMultipartHolds(warning, shadow)
-        assertTrue("the warning must stay out of the batch's SMS_SENT count",
+        assertTrue("the result of the warning isn't reported",
             shadow.lastSentMultipartTextMessageParams.sentIntents.isNullOrEmpty())
         assertEquals("the alert itself must still go out",
             "help", shadow.lastSentTextMessageParams.text)

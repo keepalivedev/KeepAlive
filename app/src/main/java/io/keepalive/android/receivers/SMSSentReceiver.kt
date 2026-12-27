@@ -6,35 +6,41 @@ import android.content.Context
 import android.content.Intent
 import android.telephony.SmsManager
 import io.keepalive.android.AlertNotificationHelper
+import io.keepalive.android.AlertSmsQueue
 import io.keepalive.android.AppController
 import io.keepalive.android.DebugLogger
 import io.keepalive.android.R
 
 /**
- * Receives the "SMS_SENT" broadcast for each SMS (or multipart SMS part)
- * dispatched from [AlertMessageSender.sendAlertMessage]. A single instance
- * handles every broadcast from the batch and only unregisters itself once
- * [expectedBroadcasts] results have been received.
- *
- * Note: onReceive runs on the main looper, so the remaining-broadcast counter
- * does not need synchronization.
+ * Receives how sending went for each SMS, or part of a multipart SMS, that
+ * [io.keepalive.android.AlertMessageSender] sent. The ones that belong to an alert are
+ * recorded in [AlertSmsQueue]. A test alert has none of the extras.
  */
-class SMSSentReceiver(expectedBroadcasts: Int = 1) : BroadcastReceiver() {
+class SMSSentReceiver : BroadcastReceiver() {
 
-    private var remaining: Int = expectedBroadcasts
+    companion object {
+        const val EXTRA_ALERT_AT = "alert_at"
+        const val EXTRA_INDEX = "index"
+        const val EXTRA_ATTEMPT = "attempt"
+        const val EXTRA_PARTS = "parts"
+    }
 
     override fun onReceive(context: Context, intent: Intent) {
 
-        // Only unregister after every expected broadcast has arrived.
-        // A safety-net unregister in AlertMessageSender handles the case
-        // where a send throws synchronously and a broadcast never comes.
-        remaining--
-        if (remaining <= 0) {
-            try {
-                context.unregisterReceiver(this)
-            } catch (e: IllegalArgumentException) {
-                DebugLogger.d("SMSSentReceiver", context.getString(R.string.debug_log_sms_receiver_not_registered), e)
-            }
+        val isAlert = intent.hasExtra(EXTRA_ALERT_AT)
+
+        // a multipart text has only been sent when all of its parts are
+        val isSent = if (isAlert) {
+            AlertSmsQueue.onResult(
+                context,
+                intent.getLongExtra(EXTRA_ALERT_AT, 0L),
+                intent.getIntExtra(EXTRA_INDEX, 0),
+                intent.getIntExtra(EXTRA_ATTEMPT, 0),
+                intent.getIntExtra(EXTRA_PARTS, 1),
+                resultCode
+            )
+        } else {
+            resultCode == Activity.RESULT_OK
         }
 
         val result = when (resultCode) {
@@ -52,6 +58,13 @@ class SMSSentReceiver(expectedBroadcasts: Int = 1) : BroadcastReceiver() {
         if (resultCode == Activity.RESULT_OK) {
             DebugLogger.d("SMSSentReceiver", context.getString(R.string.debug_log_sms_sent))
 
+            if (isSent != true) return
+
+            // an earlier failure doesn't matter anymore once everyone got their text
+            if (isAlert && !AlertSmsQueue.hasUnsent(context)) {
+                notificationHelper.cancelNotification(AppController.SMS_ALERT_FAILURE_NOTIFICATION_ID)
+            }
+
             notificationHelper.sendNotification(
                 context.getString(R.string.alert_notification_title),
                 context.getString(R.string.sms_alert_notification_text),
@@ -60,6 +73,8 @@ class SMSSentReceiver(expectedBroadcasts: Int = 1) : BroadcastReceiver() {
 
         } else {
             DebugLogger.d("SMSSentReceiver", context.getString(R.string.debug_log_sms_send_error, result))
+
+            if (isSent == null) return
 
             // if it failed then let the user know why
             notificationHelper.sendNotification(
