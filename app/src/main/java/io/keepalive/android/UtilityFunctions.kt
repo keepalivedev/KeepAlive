@@ -18,6 +18,7 @@ import androidx.annotation.ColorRes
 import androidx.core.content.ContextCompat
 import androidx.preference.PreferenceManager
 import com.google.gson.Gson
+import com.google.gson.annotations.SerializedName
 import com.google.gson.reflect.TypeToken
 import io.keepalive.android.receivers.AlarmReceiver
 import java.text.SimpleDateFormat
@@ -29,16 +30,26 @@ import androidx.core.content.edit
 import androidx.core.location.LocationManagerCompat
 
 
+// the classes below are saved as JSON, so every field needs a fixed name. without one a
+//  release build saves it under whatever short name R8 picks, and an update that picks
+//  another name loads it blank. the alternates are the names used by releases up to 1.5.3
+//  and must stay. a new field only needs its own name, not an alternate
+
 // data class used to represent an SMS emergency contact setting
 data class SMSEmergencyContactSetting(
+    @SerializedName(value = "phoneNumber", alternate = ["a"])
     var phoneNumber: String,
+    @SerializedName(value = "alertMessage", alternate = ["b"])
     var alertMessage: String,
+    @SerializedName(value = "isEnabled", alternate = ["c"])
     var isEnabled: Boolean,
+    @SerializedName(value = "includeLocation", alternate = ["d"])
     var includeLocation: Boolean,
 
     // optional display-only name or relationship (issue #188). nullable because gson
     //  builds stored contacts without calling this constructor, so contacts saved
     //  before the field existed come back with null here whatever default is declared
+    @SerializedName(value = "label", alternate = ["e"])
     var label: String? = null
 )
 
@@ -62,17 +73,25 @@ fun smsContactsDisplayString(
 
 // data class used to represent a rest period
 data class RestPeriod(
+    @SerializedName(value = "startHour", alternate = ["a"])
     var startHour: Int,
+    @SerializedName(value = "startMinute", alternate = ["b"])
     var startMinute: Int,
+    @SerializedName(value = "endHour", alternate = ["c"])
     var endHour: Int,
+    @SerializedName(value = "endMinute", alternate = ["d"])
     var endMinute: Int
 )
 
 // data class used to track data about a monitored app
 data class MonitoredAppDetails(
+    @SerializedName(value = "packageName", alternate = ["a"])
     val packageName: String,
+    @SerializedName(value = "appName", alternate = ["b"])
     val appName: String,
+    @SerializedName(value = "lastUsed", alternate = ["c"])
     val lastUsed: Long,
+    @SerializedName(value = "className", alternate = ["d"])
     val className: String
 )
 
