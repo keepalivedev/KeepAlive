@@ -1,3 +1,141 @@
+## 🇹🇷 Türkçe Kullanım Kılavuzu ve Önerilen Ayarlar
+
+Bu depo, yalnız yaşayan yaşlı bireyler ve acil durum takibi gereken kişiler için geliştirilen açık kaynaklı **KeepAlive** uygulamasının Türkçeleştirilmiş sürümünü ve doğrudan kurulabilir APK dosyasını içerir.
+
+### 📥 İndirme ve Kurulum
+1. Sağ taraftaki **Releases** bölümünden en güncel `.apk` dosyasını telefonunuza indirin.
+2. Dosyaya tıklayarak kurulumu tamamlayın.
+3. **Önemli (Android 13 / 14 / 15):** Kurulumdan sonra **Kullanım Erişimi** ve **SMS** izinlerini verebilmek için telefonun **Ayarlar > Uygulamalar > KeepAlive** sayfasına girin, sağ üst köşedeki **üç noktaya (⋮)** dokunun ve **"Kısıtlı ayarlara izin ver"** seçeneğini aktif edin.
+
+---
+
+### ⚙️ Önerilen Uygulama İçi Ayarlar (Yaşlı Takibi İçin)
+* **Hareketsizlik Süresi (Inactivity Period):** Gün içinde kişinin telefonu kullanma sıklığına göre **4 ile 6 saat** arası önerilir.
+* **Uyarı Süresi (Alert Grace Period):** Süre dolduğunda telefonun ekranında *"Orada mısınız?"* uyarısının ne kadar süre çalacağını belirler (**5 dakika** idealdir; bu sürede ekrana dokunulursa acil durum mesajı iptal edilir).
+* **Dinlenme / Uyku Saatleri (Rest Period):** Gece uyku saatlerinde yanlış alarm gitmemesi için (örneğin **23:00 - 08:00** arası) mutlaka aktif edilmelidir.
+* **Acil Durum İletişimi:** İnternet kesintilerine karşı en güvenilir yöntem olan **SMS Gönderimi**ni aktif edip yakınınızın telefon numarasını girin (isteğe bağlı olarak konum bilgisini de mesaja ekleyebilirsiniz).
+
+---
+
+### 🛡️ Arka Planda Kapanmayı ve Yanlışlıkla Silinmeyi Önleme
+Telefonun (özellikle Xiaomi / Poco / Samsung cihazların) pil tasarrufu nedeniyle uygulamayı kapatmaması için:
+1. **Otomatik Başlatma:** Uygulama Bilgisi menüsünden *Otomatik Başlatma (Autostart)* iznini açın.
+2. **Pil Tasarrufu:** Pil ayarını *"Kısıtlama yok"* olarak işaretleyin.
+3. **Son Uygulamalar Kilidi:** Son kullanılan uygulamalar ekranında KeepAlive penceresinin üzerine basılı tutup **Kilit** simgesini aktif edin.
+4. **Yanlışlıkla Silmeyi Önleme:** Telefonun kendi *Uygulama Kilidi* özelliğiyle hem KeepAlive'ı hem de *Ayarlar* uygulamasını şifreleyin.
+
+---
+
+### ❓ Sıkça Sorulan Sorular (SSS)
+* **Uygulama çok pil tüketir mi?** Hayır. Sürekli GPS açmak yerine sistemin ekran açılma ve uygulama kullanım istatistiklerini okuduğu için pil tüketimi %1'in altındadır.
+* **İnternet kapalıyken çalışır mı?** Evet. Sistem tamamen cihaz içinde çalışır ve acil durumda hücresel şebeke üzerinden doğrudan **SMS** gönderir.
+* **Gece uyurken yanlışlıkla alarm çalar mı?** Dinlenme saatleri (örneğin 23:00 - 08:00) ayarlandığında bu aralıkta hareketsizlik alarmı tetiklenmez.
+
+# Keep Alive (Türkçe Kullanım Kılavuzu ve Dokümantasyon)
+
+### Belirlenen süre boyunca cihazınızı kullanmadığınızda yakınlarınıza veya acil durum kişilerinize otomatik bildirim gönderen Android uygulaması
+
+* **%100 Cihaz Tabanlı:** Bulut servisi veya hesap gerektirmez.
+* **Tamamen Ücretsiz:** Reklam veya takipçi (tracker) içermez.
+* **Minimum Pil Tüketimi:** Pil ömrüne en az etki edecek şekilde tasarlanmıştır.
+* **Çoklu SMS Alıcısı:** Birden fazla kişiye aynı anda uyarı mesajı gönderebilir.
+* **Özelleştirilebilir Uyarı Mesajı:** Gönderilecek acil durum mesajlarını dilediğiniz gibi düzenleyebilirsiniz.
+* **Açık Kaynak:** Kaynak kodu GitHub üzerinde herkesin erişimine açıktır.
+* **İsteğe Bağlı Konum Bilgisi:** Uyarı SMS'ine cihazın mevcut konumunu ekleyebilir.
+* **İsteğe Bağlı Otomatik Arama:** Hoparlör açık şekilde belirlenen numarayı otomatik arayabilir.
+
+---
+
+## Nasıl Çalışır?
+Keep Alive, cihaz kullanımını tespit etmek için telefonun kilit ekranını veya seçtiğiniz belirli uygulamaların kullanımını izler. Belirlenen süre boyunca cihazınız kilitlenmez veya kilidi açılmazsa ekranda **"Orada mısınız?"** uyarısı görüntülenir. Bu uyarı onaylanmazsa **Acil Durum Uyarısı** tetiklenir. Yapılandırdığınız Acil Durum Kişisi Ayarlarına göre, yardıma ihtiyacınız olabileceğini bildirmek için bir veya daha fazla SMS gönderilir ve/veya telefon araması başlatılır. Konum özelliği etkinleştirilmişse, yerinizin kolayca bulunması için konum bilginizi içeren ikinci bir SMS daha gönderilir.
+
+## Özellikler
+* %100 cihaz üzerinde çalışır, bulut servisi veya üyelik gerektirmez.
+* Reklamsız ve takipçisiz ücretsiz kullanım.
+* Minimum pil tüketimi.
+* Birden fazla kişiye SMS gönderimi.
+* Özelleştirilebilir uyarı mesajları.
+* **İsteğe Bağlı:** SMS içeriğine konum bilgisi ekleme.
+* **İsteğe Bağlı:** Hoparlör açık şekilde otomatik telefon araması yapma.
+* **İsteğe Bağlı:** Özel bir URL adresine HTTP isteği (Webhook) gönderme.
+
+---
+
+## Cihaz Yeniden Başlatma Davranışı
+Telefonunuz yeniden başlatılırsa (kapanıp açılırsa), ekran kilidi açılana kadar Keep Alive son etkinlikleri kontrol edemez. Bu, tüm uygulamaları etkileyen bir Android güvenlik kısıtlamasıdır.
+
+* **Android 7.0 ve üzeri:** Ekran kilidi açılmadan önce bile uyarı gönderebilir ancak bunun için son kaydedilen alarm durumunu baz alır. Cihaz kilitliyken alarm süresi zaten dolmuşsa veya dolarsa, Keep Alive hareketsiz kaldığınızı varsayar ve *"Orada mısınız?"* bildirimini gönderir. Bu bildirim onaylanmazsa (yeniden başlatmadan hemen önce telefonu kullanmış olsanız bile) acil durum uyarısı gönderilir. Bildirimden sonra ekran kilidini açmanız etkinlik kanıtı sayılır ve uyarı iptal edilir.
+* **Android 7.0 altı:** Ekran kilidi açılana kadar uygulama hiç çalışamaz ve uyarı gönderilemez.
+
+---
+
+## Çoklu Kullanıcı ve Profiller
+Keep Alive yalnızca yüklü olduğu kullanıcı profilindeki etkinlikleri görebilir:
+* **Ana profilde yüklüyse (başka bir profilde çalışıyorsanız):** Diğer profildeki etkinliklerinizi doğrudan göremez. Android 12 ve sonrasında kontrol anında diğer profil ön planda, kilidi açık ve ekranı açıksa cihazı kullanımda kabul eder.
+* **İkincil profilde yüklüyse:** Android cihaz açıldığında yalnızca ana profili başlatır. Yeniden başlatma sonrası o profile geçiş yapılana kadar Keep Alive çalışamaz ve uyarı gönderemez.
+
+---
+
+## Gereksinimler
+* **Aktif SIM Kart:** SMS göndermek ve telefon araması yapmak için gereklidir (Cihaz destekliyorsa Wi-Fi üzerinden arama ve mesajlaşma da kullanılabilir).
+
+---
+
+## Ana Ayarlar
+
+* **İzleme Yöntemi (Monitoring Method):**
+  * *Cihaz Kilitleme/Kilit Açma:* Cihaz kullanımını tespit etmek için kilit ekranını kullanır (**Önerilen**).
+  * *Uygulama İzleme:* Cihaz kullanımını tespit etmek için yalnızca seçtiğiniz bir veya daha fazla uygulamanın açılmasını baz alır.
+* **Uyarı Öncesi Hareketsizlik Süresi (Hours of Inactivity Before Prompt):**
+  * *"Orada mısınız?"* bildirimi gönderilmeden önce telefonun en son kilitlenmesinden/açılmasından itibaren geçmesi gereken saat süresidir (Varsayılan: **12 saat**). Cihaz düşük güç modundaysa veya Rahatsız Etmeyin (DnD) modundaysa işletim sistemi tarafından 1 saate kadar geciktirilebilir.
+* **Bekleme Süresi (Minutes to Wait):**
+  * *"Orada mısınız?"* uyarısı bu süre içinde onaylanmazsa Acil Durum Uyarısı gönderilir (Varsayılan: **60 dakika**). Gecikme olmadan tam zamanında çalışır.
+* **Tam Ekran 'Orada mısınız?' Uyarısı Göster:**
+  * Etkinleştirilirse, kontrol tetiklendiğinde diğer uygulamaların üzerinde tam ekran bir uyarı penceresi açılır; gözden kaçmayı önler ve yanlış alarmları engeller (*Üstte Gösterme / Manage Overlay* izni gerektirir).
+* **Hata Ayıklama Günlüğü (Debug Logging):**
+  * Keep Alive'ın yaptığı işlemlerin kaydını tutar (Menüdeki *Debug Logs* altından görüntülenebilir).
+* **Dinlenme / Uyku Saatleri Aralığı (Rest Period Time Range):**
+  * Hareketsizliğin sayılmayacağı saat aralığıdır. Örneğin; *Hareketsizlik Süresi* 6 saat ve *Dinlenme Süresi* `22:00 – 06:00` olarak ayarlandıysa ve cihaz en son `18:00`'de kullanıldıysa, *"Orada mısınız?"* kontrolü saat `08:00`'e kadar gönderilmez. *(Not: Kontrol uyku saatinden **önce** başlatılmışsa, uyarı mesajı uyku saati içinde de gönderilebilir).*
+* **Uyarı Sonrası İzlemeyi Otomatik Yeniden Başlat:**
+  * Etkinleştirilirse, bir Acil Durum Uyarısı gönderildikten sonra izleme döngüsü otomatik olarak yeniden başlatılır.
+* **Uyarı Webhook'u (Alert Webhook):**
+  * Uyarı tetiklendiğinde belirlenen adrese HTTP isteği gönderilmesini sağlar.
+
+---
+
+## Acil Durum Kişisi Ayarları
+
+* **SMS Kişileri:**
+  * *Telefon Numarası:* Uyarı SMS'inin gönderileceği numara.
+  * *İsim veya Yakınlık Derecesi (İsteğe Bağlı):* Uygulama içinde numarayı kolay tanımanız için "Kızım", "Oğlum" gibi etiketler ekleyebilirsiniz (Gönderilen SMS metninde görünmez).
+  * *Uyarı Mesajı:* Uyarı tetiklendiğinde gönderilecek özel mesaj metni.
+  * *Konumu Dahil Et:* Etkinleştirilirse konum bilginiz ikinci bir SMS ile gönderilir (Cihazın Konum servisleri açık olmalıdır).
+* **Telefon Araması (İsteğe Bağlı):**
+  * *Telefon Numarası:* Uyarı tetiklendiğinde bu numara **hoparlör açık** şekilde otomatik olarak aranır.
+
+---
+
+## Gerekli İzinler
+
+* **Kullanım Erişimi (Usage Stats):** Kilit ve kilit açma olaylarını kontrol ederek telefonun en son ne zaman kullanıldığını belirlemek için gereklidir.
+* **Tam Zamanlı Alarmlar (Schedule Exact Alarms):** Cihaz boştayken veya Rahatsız Etmeyin modundayken bile alarmların zamanında çalmasını sağlar.
+* **SMS Gönderme (Send SMS):** Acil durum kişilerinize SMS göndermek için kullanılır.
+* **Bildirim Gönderme:** *"Orada mısınız?"* ve *"Uyarı tetiklendi"* bildirimlerini göstermek için gereklidir.
+
+### İsteğe Bağlı İzinler
+* **Tam Konum ve Arka Plan Konumu:** *Konumu Dahil Et* seçeneği açıksa, cihaz boştayken doğru konum bilgisini paylaşmak için gereklidir.
+* **Arama Yapma ve Yönetme:** Otomatik telefon araması yapılandırılmışsa gereklidir.
+* **Diğer Uygulamaların Üzerinde Gösterme (Manage Overlays):** Tam ekran *"Orada mısınız?"* uyarısı veya cihaz boştayken otomatik arama başlatmak için gereklidir.
+
+---
+
+## Uygulama Kısıtlamaları ve Pil Ayarları (Çok Önemli)
+Modern Android sürümleri, uzun süre arayüzü açılmayan uygulamaların izinlerini otomatik olarak kaldırır. Keep Alive ayarlandıktan sonra kullanıcı müdahalesi gerektirmediği için sistem tarafından kısıtlanabilir:
+1. **Kullanılmayan Uygulamayı Duraklatmayı Kapatın:** Telefonun *Ayarlar > Uygulamalar > Keep Alive* ekranına gidin ve **"Kullanılmıyorsa uygulama etkinliğini duraklat"** seçeneğini **Kapalı** yapın.
+2. **Pil Kullanımını Sınırsız Yapın:** Android 9 ve üzeri cihazlarda pil tasarrufu arka plan kontrollerini engelleyebilir. Uygulama Bilgisi ekranından **Pil** bölümüne girin ve **"Kısıtlama yok" (Unrestricted)** seçeneğini işaretleyin.
+3. **APK Kurulumunda Kısıtlı Ayarlar (Android 13/14/15):** GitHub'dan indirilen APK kurulumlarında *Kullanım Erişimi* ve *SMS* izinlerini açabilmek için *Uygulama Bilgisi* ekranında sağ üstteki **üç noktaya (⋮)** dokunup **"Kısıtlı ayarlara izin ver"** seçeneğini onaylayın.
+
+
 # Keep Alive
 Keep Alive will send a custom message via SMS to one or more people if you haven't used your device in a given period of time. 
 Intended to be used as a failsafe for those living alone in case of an accident or other emergency.
