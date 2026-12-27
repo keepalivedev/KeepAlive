@@ -71,6 +71,10 @@ object AlarmRecovery {
                 return
             }
 
+            // an alert that is still being sent has its own alarm, whatever the state of
+            //  monitoring is
+            AlertSmsQueue.restoreAlarm(context)
+
             // State left by a build without the alert_sent marker has to be repaired
             //  before it is acted on: a locked-boot recovery would otherwise re-arm
             //  and overwrite the very timestamp the repair keys on, and the disarm

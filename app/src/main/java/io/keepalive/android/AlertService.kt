@@ -168,7 +168,7 @@ class AlertService : Service() {
 
                     // send the alert; this may return before all processing is completed
                     //  (the location callback is async)
-                    sendAlert(this, steps, inBackground) { stopService() }
+                    sendAlert(this, triggerTimestamp, steps, inBackground) { stopService() }
 
                 } catch (e: Exception) {
                     DebugLogger.d("AlertService", getString(R.string.debug_log_alert_service_error), e)

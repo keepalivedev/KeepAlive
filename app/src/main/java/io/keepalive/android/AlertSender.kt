@@ -15,10 +15,12 @@ internal var backgroundLocationLimitMs = 35_000L
  * Sends the alert: every step in [steps] that isn't complete yet. This may return before everything
  * is done because the location is async, [onDone] is called when it is.
  *
+ * [alertAt] is when the alert was triggered, [AlertSmsQueue] needs it to retry the texts that fail.
  * [inBackground] is true if there is no foreground service, see [AlertFromAlarm].
  */
 internal fun sendAlert(
     context: Context,
+    alertAt: Long,
     steps: AlertStepOps,
     inBackground: Boolean = false,
     onDone: () -> Unit
@@ -53,7 +55,7 @@ internal fun sendAlert(
             //  the alert is firing so the prompt is no longer actionable
             AreYouThereActivity.finishActive()
         }
-        override fun sendSmsAlert() = alertSender.sendAlertMessage()
+        override fun sendSmsAlert() = alertSender.sendAlertMessage(alertAt = alertAt)
         override fun makeCall() = makeAlertCall(context, inBackground)
         override fun writeLastAlertAt(timestamp: Long) {
             prefs.edit(commit = true) { putLong(PrefKeys.LAST_ALERT_AT, timestamp) }
@@ -67,7 +69,7 @@ internal fun sendAlert(
             }
         }
         override fun sendLocationSms(locationText: String) =
-            alertSender.sendLocationAlertMessage(locationText)
+            alertSender.sendLocationAlertMessage(locationText, alertAt)
         override fun sendWebhook(locationResult: LocationResult?) {
             if (inBackground) {
                 // a webhook that includes the location needs one to keep its format

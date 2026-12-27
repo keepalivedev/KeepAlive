@@ -312,7 +312,6 @@
     <string name="debug_log_last_device_activity">Letztes Nutzungsereignis war %1$s von %2$s um %3$s UTC</string>
     <string name="debug_log_location_power_mode_warning">Der Energiesparmodus für Standorte kann verhindern, dass wir den Standort ermitteln: %1$s</string>
     <string name="debug_log_power_and_idle_status">Im Energiesparmodus? %1$b. Ist das Gerät im Ruhezustand? %2$b</string>
-    <string name="debug_log_failed_registering_sms_sent_receiver">Registrierung des SMS-Sendereceivers fehlgeschlagen.</string>
     <string name="debug_log_failed_getting_sms_sub_id">Standard-SMS-Abonnement-ID konnte nicht abgerufen werden.</string>
     <string name="debug_log_alert_service_start">Alarmdienst wird gestartet</string>
     <string name="debug_log_alert_service_stop">Alarmdienst wird gestoppt</string>
@@ -399,7 +398,9 @@
     <!-- SMSSentReceiver.kt -->
     <string name="debug_log_sms_sent">SMS gesendet!</string>
     <string name="debug_log_sms_send_error">SMS-Sendefehler: %1$s</string>
-    <string name="debug_log_sms_receiver_not_registered">Empfänger nicht registriert</string>
+    <string name="debug_log_sms_retrying">Fehlgeschlagene Alarm-SMS werden erneut gesendet, Wiederholung %1$d, Anzahl der Nachrichten: %2$d</string>
+    <string name="debug_log_sms_retry_stopped">Fehlgeschlagene Alarm-SMS werden nicht mehr erneut gesendet</string>
+    <string name="debug_log_sms_retry_gave_up">Alarm-SMS konnte nicht gesendet werden, keine weiteren Versuche</string>
 
     <!-- BootBroadcastReceiver.kt -->
     <string name="debug_log_boot_completed">Start abgeschlossen!? %1$s</string>

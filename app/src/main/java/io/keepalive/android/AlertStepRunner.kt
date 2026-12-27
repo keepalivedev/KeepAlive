@@ -8,7 +8,7 @@ import java.util.concurrent.atomic.AtomicInteger
  * These flags are also consumed by [AlertService] for the idempotent dedup
  * guard, so their values must stay consistent across the alert pipeline.
  */
-internal const val STEP_SMS_SENT = 1       // SMS messages dispatched to all contacts
+internal const val STEP_SMS_SENT = 1       // SMS messages dispatched to all contacts, AlertSmsQueue retries them
 internal const val STEP_CALL_MADE = 2      // Phone call placed
 internal const val STEP_LOCATION_DONE = 4  // Location SMS sent (or not needed / failed)
 internal const val STEP_WEBHOOK_DONE = 8   // Webhook request sent (or not needed / failed)

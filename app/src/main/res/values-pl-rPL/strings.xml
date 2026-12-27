@@ -314,7 +314,6 @@
     <string name="debug_log_last_device_activity">Ostatnie zdarzenie użycia to %1$s z %2$s o %3$s UTC</string>
     <string name="debug_log_location_power_mode_warning">Tryb oszczędzania energii lokalizacji może uniemożliwić nam uzyskanie lokalizacji: %1$s</string>
     <string name="debug_log_power_and_idle_status">Czy w trybie oszczędzania energii? %1$b. Czy urządzenie jest w stanie bezczynności? %2$b</string>
-    <string name="debug_log_failed_registering_sms_sent_receiver">Nie udało się zarejestrować odbiornika wysłanych SMS-ów.</string>
     <string name="debug_log_failed_getting_sms_sub_id">Nie udało się pobrać domyślnego ID subskrypcji SMS.</string>
     <string name="debug_log_alert_service_start">Uruchamianie usługi alertów</string>
     <string name="debug_log_alert_service_stop">Zatrzymywanie usługi alertów</string>
@@ -401,7 +400,9 @@
     <!-- SMSSentReceiver.kt -->
     <string name="debug_log_sms_sent">SMS wysłany!</string>
     <string name="debug_log_sms_send_error">Błąd wysyłania SMS: %1$s</string>
-    <string name="debug_log_sms_receiver_not_registered">Odbiornik nie jest zarejestrowany</string>
+    <string name="debug_log_sms_retrying">Ponowne wysyłanie nieudanych alertów SMS, próba %1$d, liczba wiadomości: %2$d</string>
+    <string name="debug_log_sms_retry_stopped">Nieudane alerty SMS nie będą już wysyłane ponownie</string>
+    <string name="debug_log_sms_retry_gave_up">Nie udało się wysłać alertu SMS, koniec prób</string>
 
     <!-- BootBroadcastReceiver.kt -->
     <string name="debug_log_boot_completed">Uruchamianie zakończone!? %1$s</string>

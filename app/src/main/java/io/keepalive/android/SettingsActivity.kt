@@ -412,6 +412,9 @@ class SettingsActivity : AppCompatActivity() {
 
                 cancelAlarm(this)
 
+                // including the one that sends a failed alert SMS again
+                AlertSmsQueue.stop(this)
+
                 // and any prompt from the cancelled cycle, which can no longer be answered
                 //  and would keep repeating its sound
                 AcknowledgeAreYouThere.dismissPrompt(this)

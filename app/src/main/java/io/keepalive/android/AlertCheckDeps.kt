@@ -161,8 +161,9 @@ class ProductionAlertCheckDeps(private val context: Context) : AlertCheckDeps {
     ) {
         // stamp each alert with the current time so that AlertService can detect
         // redelivered (duplicate) intents and avoid sending the alert twice
+        val alertAt = System.currentTimeMillis()
         val intent = Intent(context, AlertService::class.java)
-            .putExtra(AlertService.EXTRA_ALERT_TRIGGER_TIMESTAMP, System.currentTimeMillis())
+            .putExtra(AlertService.EXTRA_ALERT_TRIGGER_TIMESTAMP, alertAt)
 
         val serviceStarted = startAlertService(intent)
 
@@ -193,7 +194,7 @@ class ProductionAlertCheckDeps(private val context: Context) : AlertCheckDeps {
 
         // after the above, because a failed alert replaces both the stage and the alarm
         if (!serviceStarted) {
-            AlertFromAlarm.send(context) { retryAlert(nowTimestamp) }
+            AlertFromAlarm.send(context, alertAt) { retryAlert(nowTimestamp) }
         }
     }
 

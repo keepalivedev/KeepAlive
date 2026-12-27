@@ -226,7 +226,7 @@ class DispatchFinalAlertTest {
     }
 
     private fun verifyLocationTextSent(text: String) =
-        verify(exactly = 1) { smsManager.sendTextMessage("+15550100", null, text, null, null) }
+        verify(exactly = 1) { smsManager.sendTextMessage("+15550100", null, text, any(), null) }
 
     @Test fun `without the service the coordinates are sent when the address takes too long`() {
         dispatchWithEndlessLocationLookup(found = "GPS coordinates are (1, 2)")

@@ -313,7 +313,6 @@
         <string name="debug_log_last_device_activity">L\'ultimo evento di utilizzo è stato %1$s di %2$s a %3$s UTC</string>  
         <string name="debug_log_location_power_mode_warning">La modalità di risparmio energetico della posizione potrebbe impedirci di ottenere la posizione: %1$s</string>  
         <string name="debug_log_power_and_idle_status">In modalità di risparmio energetico? %1$b. Il dispositivo è inattivo? %2$b</string>  
-        <string name="debug_log_failed_registering_sms_sent_receiver">Fallito la registrazione del ricevitore SMS inviato.</string>  
         <string name="debug_log_failed_getting_sms_sub_id">Fallito l\'ottenimento dell\'ID di abbonamento SMS predefinito.</string>  
         <string name="debug_log_alert_service_start">Avvio del servizio di avviso</string>  
         <string name="debug_log_alert_service_stop">Arresto del servizio di avviso</string>  
@@ -400,7 +399,9 @@
 <!-- SMSSentReceiver.kt -->  
 <string name="debug_log_sms_sent">SMS inviato!</string>  
 <string name="debug_log_sms_send_error">Errore di invio SMS: %1$s</string>  
-<string name="debug_log_sms_receiver_not_registered">Ricevitore non registrato</string>
+<string name="debug_log_sms_retrying">Nuovo invio degli SMS di avviso non riusciti, tentativo %1$d, numero di messaggi: %2$d</string>
+<string name="debug_log_sms_retry_stopped">Gli SMS di avviso non riusciti non verranno più inviati di nuovo</string>
+<string name="debug_log_sms_retry_gave_up">Impossibile inviare l\'SMS di avviso, nessun altro tentativo</string>
 
 <!-- BootBroadcastReceiver.kt -->  
 <string name="debug_log_boot_completed">Avvio completato!? %1$s</string>

@@ -1,10 +1,10 @@
 package io.keepalive.android.receivers
 
-import android.content.BroadcastReceiver
 import android.content.Context
-import android.content.ContextWrapper
 import android.content.Intent
 import androidx.test.core.app.ApplicationProvider
+import io.keepalive.android.testing.installPendingResult
+import io.keepalive.android.testing.pendingResultWithCode
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -12,118 +12,19 @@ import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 
 /**
- * Verifies [SMSSentReceiver] only unregisters itself after receiving the
- * number of broadcasts it was constructed for. Guards against the pre-fix
- * behavior where the receiver unregistered on the first broadcast and
- * subsequent SMS results went unreported.
+ * Verifies which notification [SMSSentReceiver] posts for a result. What it means for an
+ * alert, which is sent again if it failed, is covered by AlertSmsRetryTest.
  */
 @RunWith(RobolectricTestRunner::class)
 class SMSSentReceiverTest {
 
-    /**
-     * Real Robolectric context but counts `unregisterReceiver` calls and can
-     * be configured to throw IAE (the pre-unregistered case). Using a real
-     * Context means AlertNotificationHelper construction works.
-     */
-    private class CountingContext(
-        base: Context,
-        private val throwOnUnregister: Boolean = false
-    ) : ContextWrapper(base) {
-        var unregisterCount = 0
-            private set
-
-        override fun unregisterReceiver(receiver: BroadcastReceiver?) {
-            unregisterCount++
-            if (throwOnUnregister) throw IllegalArgumentException("already unregistered")
-        }
-    }
-
     private val appCtx: Context = ApplicationProvider.getApplicationContext()
-
-    @Test fun `does not unregister until expected broadcasts arrive`() {
-        val ctx = CountingContext(appCtx)
-        val receiver = SMSSentReceiver(expectedBroadcasts = 3)
-        val intent = Intent("SMS_SENT")
-
-        receiver.onReceive(ctx, intent)
-        receiver.onReceive(ctx, intent)
-        assertEquals("should not unregister before all broadcasts arrived",
-            0, ctx.unregisterCount)
-
-        receiver.onReceive(ctx, intent)
-        assertEquals("should unregister on final expected broadcast",
-            1, ctx.unregisterCount)
-    }
-
-    @Test fun `single-broadcast receiver unregisters on first onReceive`() {
-        val ctx = CountingContext(appCtx)
-        val receiver = SMSSentReceiver(expectedBroadcasts = 1)
-
-        receiver.onReceive(ctx, Intent("SMS_SENT"))
-
-        assertEquals(1, ctx.unregisterCount)
-    }
-
-    @Test fun `default constructor acts as single-broadcast`() {
-        val ctx = CountingContext(appCtx)
-        val receiver = SMSSentReceiver()
-
-        receiver.onReceive(ctx, Intent("SMS_SENT"))
-
-        assertEquals(1, ctx.unregisterCount)
-    }
-
-    @Test fun `stray extra broadcast past zero still attempts unregister and catches IAE`() {
-        // If the safety-net unregister already ran and the receiver still
-        // gets an intent, onReceive should not crash.
-        val ctx = CountingContext(appCtx, throwOnUnregister = true)
-        val receiver = SMSSentReceiver(expectedBroadcasts = 1)
-
-        receiver.onReceive(ctx, Intent("SMS_SENT"))
-        receiver.onReceive(ctx, Intent("SMS_SENT"))  // counter is now negative
-
-        // Both calls attempted unregister; the IAE was swallowed both times.
-        assertEquals(2, ctx.unregisterCount)
-    }
 
     // ---- Result-code → notification mapping --------------------------------
     //
     // SMSSentReceiver.onReceive reads `resultCode` (the broadcast's ordered-
     // result code) and posts a status notification: success on RESULT_OK,
     // failure with an error string for any other code.
-    //
-    // Driving `resultCode` from a unit test requires giving the receiver a
-    // PendingResult — that's normally framework-provided when an ordered
-    // broadcast dispatches. Here we construct one via reflection on its
-    // public constructor and set it on the receiver before calling onReceive.
-
-    private fun pendingResultWithCode(code: Int): Any {
-        // Constructor signature (stable across recent SDKs):
-        //   PendingResult(int resultCode, String resultData, Bundle resultExtras,
-        //                 int type, boolean ordered, boolean sticky,
-        //                 IBinder token, int userId, int flags)
-        val cls = BroadcastReceiver.PendingResult::class.java
-        val ctor = cls.declaredConstructors.maxByOrNull { it.parameterCount }!!
-        ctor.isAccessible = true
-        val args: Array<Any?> = ctor.parameterTypes.mapIndexed { i, type ->
-            when {
-                i == 0 -> code  // resultCode
-                type == Int::class.javaPrimitiveType -> 0
-                type == Boolean::class.javaPrimitiveType -> false
-                else -> null
-            }
-        }.toTypedArray()
-        return ctor.newInstance(*args)
-    }
-
-    /** `setPendingResult` is `@SystemApi` (not in the SDK stub) — reflect. */
-    private fun BroadcastReceiver.installPendingResult(pr: Any) {
-        val m = BroadcastReceiver::class.java.getMethod(
-            "setPendingResult",
-            BroadcastReceiver.PendingResult::class.java
-        )
-        m.invoke(this, pr)
-    }
 
     private fun fireWithCode(code: Int) {
         // Grant POST_NOTIFICATIONS so AlertNotificationHelper actually posts.
@@ -133,9 +34,9 @@ class SMSSentReceiverTest {
                 as android.app.NotificationManager
         nm.cancelAll()
 
-        val receiver = SMSSentReceiver(expectedBroadcasts = 1)
+        val receiver = SMSSentReceiver()
         receiver.installPendingResult(pendingResultWithCode(code))
-        receiver.onReceive(CountingContext(appCtx), Intent("SMS_SENT"))
+        receiver.onReceive(appCtx, Intent())
     }
 
     @Test fun `RESULT_OK posts the SMS_ALERT_SENT success notification`() {
@@ -179,16 +80,15 @@ class SMSSentReceiverTest {
                 as android.app.NotificationManager
         nm.cancelAll()
 
-        val receiver = SMSSentReceiver(expectedBroadcasts = 3)
-        val ctx = CountingContext(appCtx)
+        val receiver = SMSSentReceiver()
         receiver.installPendingResult(pendingResultWithCode(android.app.Activity.RESULT_OK))
-        receiver.onReceive(ctx, Intent("SMS_SENT"))
+        receiver.onReceive(appCtx, Intent())
         receiver.installPendingResult(
             pendingResultWithCode(android.telephony.SmsManager.RESULT_ERROR_GENERIC_FAILURE)
         )
-        receiver.onReceive(ctx, Intent("SMS_SENT"))
+        receiver.onReceive(appCtx, Intent())
         receiver.installPendingResult(pendingResultWithCode(android.app.Activity.RESULT_OK))
-        receiver.onReceive(ctx, Intent("SMS_SENT"))
+        receiver.onReceive(appCtx, Intent())
 
         val ids = nm.activeNotifications.map { it.id }.toSet()
         assertTrue("success notification must be posted",

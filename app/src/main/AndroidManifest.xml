@@ -144,6 +144,18 @@
             android:exported="false" />
 
         <receiver
+            android:name="io.keepalive.android.receivers.SMSSentReceiver"
+            android:directBootAware="true"
+            android:enabled="true"
+            android:exported="false" />
+
+        <receiver
+            android:name="io.keepalive.android.receivers.AlertSmsRetryReceiver"
+            android:directBootAware="true"
+            android:enabled="true"
+            android:exported="false" />
+
+        <receiver
             android:name="io.keepalive.android.receivers.BootBroadcastReceiver"
             android:directBootAware="true"
             android:enabled="true"

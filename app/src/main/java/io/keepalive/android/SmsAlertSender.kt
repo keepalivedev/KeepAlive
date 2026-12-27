@@ -3,14 +3,11 @@ package io.keepalive.android
 import android.app.PendingIntent
 import android.content.Context
 import android.content.Intent
-import android.content.IntentFilter
 import android.os.Build
-import android.os.Handler
-import android.os.Looper
 import android.telephony.SmsManager
 import android.telephony.SubscriptionManager
 import android.util.Log
-import androidx.core.content.ContextCompat
+import androidx.core.net.toUri
 import io.keepalive.android.receivers.SMSSentReceiver
 
 fun getDefaultSmsSubscriptionId(context: Context): Int {
@@ -98,12 +95,6 @@ class AlertMessageSender @JvmOverloads constructor(
 ) {
 
     companion object {
-        // How long to wait before forcing the SMS_SENT receiver to unregister.
-        // The normal path unregisters once all expected broadcasts arrive; this
-        // guards against a sendTextMessage call that throws synchronously (so
-        // the matching broadcast never comes) leaving the receiver registered.
-        private const val SMS_RECEIVER_SAFETY_TIMEOUT_MS = 2 * 60 * 1000L
-
         // the most UTF-16 units that fit one part of a multipart SMS in any encoding. a UCS-2
         //  part holds 67 and carriers without EMS support take 1 more for the page number
         private const val MAX_FALLBACK_SMS_PART_LENGTH = 66
@@ -160,7 +151,9 @@ class AlertMessageSender @JvmOverloads constructor(
         }
     }
 
-    fun sendAlertMessage(testWarningMessage: String = "") {
+    // [alertAt] is when the alert was triggered. without it this is a test alert, which is not
+    //  sent again when it fails because the user is there to see that
+    fun sendAlertMessage(testWarningMessage: String = "", alertAt: Long? = null) {
 
         if (smsManager == null) {
             // there is nothing more we can do so return
@@ -169,81 +162,24 @@ class AlertMessageSender @JvmOverloads constructor(
 
         DebugLogger.d("sendAlertMessage", context.getString(R.string.debug_log_sending_alert_sms))
 
-        // API 34+ requires that a package name be specified for pending and implicit intents
-        //  it seemed to work without this though...
-        val smsSentIntent = Intent("SMS_SENT").apply {
-            setPackage(context.packageName)
-        }
-
-        // create a pending intent for the SMS sent intent to use when sending the SMS
-        val sentPI = PendingIntent.getBroadcast(
-            context, 0, smsSentIntent,
-            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
-        )
-
-        // Precompute the list of contacts we will actually send to, and the total
-        // number of SMS_SENT broadcasts we expect. A multipart message produces
-        // one broadcast per part, so we sum divideMessage(...).size across contacts.
-        // This lets us register a single receiver for the whole batch instead of
-        // one per contact — the old code re-registered inside the loop, so every
-        // receiver fired on the first broadcast and all of them unregistered
-        // themselves, leaving the remaining results unreported.
-        data class PendingSms(val contact: SMSEmergencyContactSetting, val message: String, val parts: ArrayList<String>)
-        val pendingSmsList = mutableListOf<PendingSms>()
-        var expectedBroadcasts = 0
+        val contactsToText = mutableListOf<SMSEmergencyContactSetting>()
         for (contact in smsContacts) {
             if (!contact.isEnabled) continue
             if (contact.phoneNumber.isEmpty()) {
                 DebugLogger.d("sendAlertMessage", context.getString(R.string.debug_log_sms_phone_blank))
                 continue
             }
-            val message = smsContactAlertMessage(context, contact)
-            val parts = divideSms(smsManager, message)
-            pendingSmsList.add(PendingSms(contact, message, parts))
-            expectedBroadcasts += parts.size
+            contactsToText.add(contact)
         }
 
-        // Register a single receiver that counts down across the whole batch.
-        // If no contacts are pending, skip registration entirely.
-        if (expectedBroadcasts > 0) {
-            try {
-                val receiver = SMSSentReceiver(expectedBroadcasts)
-                val appContext = context.applicationContext
-                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
-                    // registerReceiver requires API 26+ but requires the use of
-                    //  Context.RECEIVER_NOT_EXPORTED, which isn't available until API 33...
-                    appContext.registerReceiver(
-                        receiver,
-                        IntentFilter("SMS_SENT"),
-                        Context.RECEIVER_NOT_EXPORTED
-                    )
-                } else {
-                    ContextCompat.registerReceiver(
-                        appContext,
-                        receiver,
-                        IntentFilter("SMS_SENT"),
-                        ContextCompat.RECEIVER_NOT_EXPORTED
-                    )
-                }
-
-                // Safety-net unregister: if a sendTextMessage call throws
-                // synchronously we will never receive that broadcast, so the
-                // counter wouldn't hit zero on its own. Schedule a forced
-                // unregister that no-ops if the receiver already cleaned up.
-                Handler(Looper.getMainLooper()).postDelayed({
-                    try {
-                        appContext.unregisterReceiver(receiver)
-                    } catch (_: IllegalArgumentException) {
-                        // already unregistered — all broadcasts arrived
-                    }
-                }, SMS_RECEIVER_SAFETY_TIMEOUT_MS)
-            } catch (e: Exception) {
-                DebugLogger.d("sendAlertMessage", context.getString(R.string.debug_log_failed_registering_sms_sent_receiver), e)
-            }
+        if (alertAt != null) {
+            send(AlertSmsQueue.add(context, alertAt,
+                contactsToText.map { it.phoneNumber to smsContactAlertMessage(context, it) }))
+            return
         }
 
         // Now actually send the messages.
-        for ((contact, message, messageParts) in pendingSmsList) {
+        for (contact in contactsToText) {
 
             DebugLogger.d("sendAlertMessage", context.getString(R.string.debug_log_sending_text_message_to, maskPhoneNumber(contact.phoneNumber)))
 
@@ -254,33 +190,10 @@ class AlertMessageSender @JvmOverloads constructor(
                     DebugLogger.d("sendAlertMessage", context.getString(R.string.debug_log_sending_warning_sms, maskPhoneNumber(contact.phoneNumber)))
 
                     // don't include a sentIntent for the test message
-                    sendUnreportedSms(smsManager, contact.phoneNumber, testWarningMessage)
+                    sendSms(smsManager, contact.phoneNumber, testWarningMessage)
                 }
 
-                // don't log the parts themselves — they contain the alert message content
-                Log.d("sendAlertMessage", "Message has ${messageParts.size} part(s)")
-
-                // only use sendMultipartTextMessage if there is more than 1 part
-                if (messageParts.size > 1) {
-                    DebugLogger.d("sendAlertMessage", context.getString(R.string.debug_log_sending_multipart_sms, messageParts.size))
-
-                    // create an array with the same pending intent for each part
-                    val sentPIList = ArrayList<PendingIntent>(messageParts.size)
-                    repeat(messageParts.size) {
-                        sentPIList.add(sentPI)
-                    }
-
-                    // send the multipart SMS message
-                    smsManager.sendMultipartTextMessage(contact.phoneNumber, null,
-                        messageParts, sentPIList, null)
-                } else {
-
-                    DebugLogger.d("sendAlertMessage", context.getString(R.string.debug_log_sending_single_sms))
-
-                    // send a single part SMS message
-                    smsManager.sendTextMessage(contact.phoneNumber, null,
-                        message, sentPI, null)
-                }
+                sendSms(smsManager, contact.phoneNumber, smsContactAlertMessage(context, contact)) { sentIntent() }
 
             } catch (e: Exception) {
                 DebugLogger.d("sendAlertMessage", context.getString(R.string.debug_log_failed_sending_sms, maskPhoneNumber(contact.phoneNumber), e.localizedMessage), e)
@@ -296,11 +209,69 @@ class AlertMessageSender @JvmOverloads constructor(
         }
     }
 
-    fun sendLocationAlertMessage(locationStr: String) {
+    /**
+     * Send texts from the queue. Their results are recorded there by [SMSSentReceiver], so that
+     * the ones that fail are sent again.
+     */
+    fun send(texts: List<AlertSmsAttempt>) {
+        for (sms in texts) {
+            DebugLogger.d("send", context.getString(R.string.debug_log_sending_text_message_to, maskPhoneNumber(sms.phoneNumber)))
+
+            try {
+                val manager = smsManager ?: throw IllegalStateException("There is no SMS manager")
+
+                sendSms(manager, sms.phoneNumber, sms.message) { parts -> sentIntent(sms, parts) }
+
+            } catch (e: Exception) {
+                DebugLogger.d("send", context.getString(R.string.debug_log_failed_sending_sms, maskPhoneNumber(sms.phoneNumber), e.localizedMessage), e)
+
+                alertNotificationHelper.sendNotification(
+                    context.getString(R.string.sms_alert_failure_notification_title),
+                    context.getString(R.string.sms_alert_failure_notification_text),
+                    AppController.SMS_ALERT_FAILURE_NOTIFICATION_ID
+                )
+
+                // Android won't report anything for this one
+                AlertSmsQueue.onResult(context, sms.alertAt, sms.index, sms.attempt, parts = 1,
+                    resultCode = SmsManager.RESULT_ERROR_GENERIC_FAILURE)
+            }
+        }
+    }
+
+    // what Android sends the result to. the receiver is in the manifest, so it gets there
+    //  even if the app isn't running anymore by then
+    private fun sentIntent(sms: AlertSmsAttempt? = null, parts: Int = 1): PendingIntent {
+        val intent = Intent(context, SMSSentReceiver::class.java)
+
+        if (sms != null) {
+            // the extras alone don't make it a different pending intent
+            intent.data = "keepalive-sms:${sms.alertAt}/${sms.index}/${sms.attempt}".toUri()
+            intent.putExtra(SMSSentReceiver.EXTRA_ALERT_AT, sms.alertAt)
+            intent.putExtra(SMSSentReceiver.EXTRA_INDEX, sms.index)
+            intent.putExtra(SMSSentReceiver.EXTRA_ATTEMPT, sms.attempt)
+            intent.putExtra(SMSSentReceiver.EXTRA_PARTS, parts)
+        }
+
+        return PendingIntent.getBroadcast(
+            context, 0, intent,
+            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+        )
+    }
+
+    fun sendLocationAlertMessage(locationStr: String, alertAt: Long? = null) {
         if (smsManager == null) {
             return
         }
         Log.d("sendLocationAlertMsg", "Sending location alert SMS! loc string is $locationStr")
+
+        if (alertAt != null) {
+            val contacts = smsContacts.filter {
+                it.isEnabled && it.phoneNumber != "" && it.includeLocation
+            }
+            send(AlertSmsQueue.add(context, alertAt,
+                contacts.map { it.phoneNumber to locationStr }, isLocation = true))
+            return
+        }
 
         // iterate through the contacts and send 1 or 2 SMS messages to each
         for (contact in smsContacts) {
@@ -321,7 +292,7 @@ class AlertMessageSender @JvmOverloads constructor(
                         DebugLogger.d("sendLocationAlertMsg", context.getString(R.string.debug_log_sending_location_message_to, maskPhoneNumber(contact.phoneNumber)))
 
                         // send the location message
-                        sendUnreportedSms(smsManager, contact.phoneNumber, locationStr)
+                        sendSms(smsManager, contact.phoneNumber, locationStr)
                     }
 
                 } catch (e: Exception) {
@@ -366,22 +337,28 @@ class AlertMessageSender @JvmOverloads constructor(
         return messageParts
     }
 
-    // send a message without a sentIntent, so its result isn't reported
     // one character outside the GSM 7-bit alphabet lowers the limit for a single SMS from
     //  160 to 70, and sendTextMessage drops an oversized message without throwing, so
-    //  even a message that looks short has to go through divideMessage
-    private fun sendUnreportedSms(manager: SmsManager, phoneNumber: String, message: String) {
+    //  even a message that looks short has to go through divideMessage.
+    // without a [sentIntent], which is given the number of parts, the result isn't reported
+    private fun sendSms(
+        manager: SmsManager, phoneNumber: String, message: String, sentIntent: ((parts: Int) -> PendingIntent)? = null
+    ) {
         val messageParts = divideSms(manager, message)
+
+        // there is a result for each part, they all go to the same pending intent
+        val sentPI = sentIntent?.invoke(messageParts.size)
 
         // only use sendMultipartTextMessage if there is more than 1 part
         if (messageParts.size > 1) {
-            DebugLogger.d("sendUnreportedSms", context.getString(R.string.debug_log_sending_multipart_sms, messageParts.size))
+            DebugLogger.d("sendSms", context.getString(R.string.debug_log_sending_multipart_sms, messageParts.size))
 
-            manager.sendMultipartTextMessage(phoneNumber, null, messageParts, null, null)
+            val sentPIList = sentPI?.let { pi -> ArrayList(messageParts.map { pi }) }
+            manager.sendMultipartTextMessage(phoneNumber, null, messageParts, sentPIList, null)
         } else {
-            DebugLogger.d("sendUnreportedSms", context.getString(R.string.debug_log_sending_single_sms))
+            DebugLogger.d("sendSms", context.getString(R.string.debug_log_sending_single_sms))
 
-            manager.sendTextMessage(phoneNumber, null, message, null, null)
+            manager.sendTextMessage(phoneNumber, null, message, sentPI, null)
         }
     }
 }
