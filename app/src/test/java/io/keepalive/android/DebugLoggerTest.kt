@@ -25,6 +25,7 @@ import org.robolectric.RobolectricTestRunner
  *    its `localizedMessage` is appended to the log line so support data
  *    captures the failure cause, not just the surrounding message.
  *  - **deleteLogs cleans up.** Both file and memory buffer go to zero.
+ *  - **The file stays bounded.** However short each process is.
  *
  * DebugLogger is a Kotlin `object` — its internal state (appContext,
  * logBuffer, merge flags) survives across tests in the same JVM. Each
@@ -197,6 +198,40 @@ class DebugLoggerTest {
         val file = appCtx.getFileStreamPath("app_debug_logs.txt")
         assertFalse("log file should have been deleted on disk",
             file != null && file.exists())
+    }
+
+    // ---- File size limit ---------------------------------------------------
+
+    // lines already in the log file when the process starts
+    private fun seedLogFile(lines: Int) {
+        appCtx.getFileStreamPath("app_debug_logs.txt")
+            .writeText((1..lines).joinToString("") { "2026-01-01 00:00:00: old $it\n" })
+    }
+
+    @Test fun `first write of a process trims an oversized log file`() {
+        // the write counter starts over with every process and most background runs
+        // end long before it reaches the interval, so waiting for the interval let
+        // the file grow without limit (issue #255)
+        seedLogFile(3000)
+        DebugLogger.initialize(appCtx)
+
+        DebugLogger.d("Tag", "newest")
+
+        val logs = DebugLogger.getLogs()
+        assertEquals("the last 1024 lines plus this write", 1025, logs.size)
+        assertTrue(logs[0].contains("newest"))
+        assertTrue("the most recent lines must be the ones kept; got: ${logs[1]}",
+            logs[1].endsWith("old 3000"))
+    }
+
+    @Test fun `a long process keeps trimming the log file at each interval`() {
+        seedLogFile(1024)
+        DebugLogger.initialize(appCtx)
+
+        repeat(101) { DebugLogger.d("Tag", "write $it") }
+
+        val size = DebugLogger.getLogs().size
+        assertTrue("the interval must have trimmed the file; got $size lines", size < 1024 + 101)
     }
 
     // ---- Memory buffer ordering --------------------------------------------

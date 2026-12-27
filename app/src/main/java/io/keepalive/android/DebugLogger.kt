@@ -217,12 +217,12 @@ object DebugLogger {
         mergeDirectBootLogs()
 
         // only check whether the log file needs trimming periodically to avoid
-        // reading the entire file on every d() call
-        writesSinceLastTrim++
-        if (writesSinceLastTrim >= TRIM_CHECK_INTERVAL) {
+        // reading the entire file on every d() call. the first write of each process
+        // checks too, because most background runs end long before the interval is reached
+        if (writesSinceLastTrim == 0) {
             trimLog()
-            writesSinceLastTrim = 0
         }
+        writesSinceLastTrim = (writesSinceLastTrim + 1) % TRIM_CHECK_INTERVAL
 
         try {
             // this will create the file if it doesn't exist
