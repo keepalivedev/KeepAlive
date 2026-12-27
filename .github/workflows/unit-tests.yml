@@ -19,7 +19,21 @@ jobs:
         with:
           distribution: 'zulu'
           java-version: '21'
-          cache: 'gradle'
+
+      # Not setup-java's `cache: 'gradle'`: its key is the same in every workflow,
+      # so whichever job finishes first decides what is in it. This job's test
+      # dependencies were never saved, and downloading them on every run failed
+      # whenever Maven Central answered 429.
+      - name: Cache Gradle and Robolectric dependencies
+        uses: actions/cache@v6
+        with:
+          # Robolectric downloads its android-all jars itself, outside of Gradle
+          path: |
+            ~/.gradle/caches
+            ~/.gradle/wrapper
+            ~/.m2/repository/org/robolectric
+          key: gradle-unit-tests-${{ hashFiles('**/*.gradle*', 'gradle.properties', '**/gradle-wrapper.properties') }}
+          restore-keys: gradle-unit-tests-
 
       - name: Make gradlew executable
         run: chmod +x ./gradlew

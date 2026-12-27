@@ -60,7 +60,18 @@ jobs:
         with:
           distribution: 'zulu'
           java-version: '21'
-          cache: 'gradle'
+
+      # Keyed per flavor instead of using setup-java's `cache: 'gradle'`, see
+      # unit-tests.yml. The API levels of a flavor need the same dependencies, so
+      # they share one entry.
+      - name: Cache Gradle dependencies
+        uses: actions/cache@v6
+        with:
+          path: |
+            ~/.gradle/caches
+            ~/.gradle/wrapper
+          key: gradle-instrumented-${{ matrix.flavor }}-${{ hashFiles('**/*.gradle*', 'gradle.properties', '**/gradle-wrapper.properties') }}
+          restore-keys: gradle-instrumented-${{ matrix.flavor }}-
 
       - name: Make gradlew executable
         run: chmod +x ./gradlew
