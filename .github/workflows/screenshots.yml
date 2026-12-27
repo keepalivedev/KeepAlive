@@ -43,7 +43,17 @@ jobs:
         with:
           distribution: 'zulu'
           java-version: '21'
-          cache: 'gradle'
+
+      # Reuses the GooglePlay entry from instrumented-tests.yml. Restore only: this
+      # job needs fewer dependencies, so saving would leave that entry incomplete.
+      - name: Restore Gradle dependencies
+        uses: actions/cache/restore@v6
+        with:
+          path: |
+            ~/.gradle/caches
+            ~/.gradle/wrapper
+          key: gradle-instrumented-GooglePlay-${{ hashFiles('**/*.gradle*', 'gradle.properties', '**/gradle-wrapper.properties') }}
+          restore-keys: gradle-instrumented-GooglePlay-
 
       - name: Make gradlew executable
         run: chmod +x ./gradlew
