@@ -6,6 +6,7 @@ import android.content.Intent
 import android.util.Log
 import io.keepalive.android.AcknowledgeAreYouThere
 import io.keepalive.android.AlarmRecovery
+import io.keepalive.android.AlertFromAlarm
 import io.keepalive.android.DebugLogger
 import io.keepalive.android.PrefKeys
 import io.keepalive.android.R
@@ -116,6 +117,9 @@ class BootBroadcastReceiver : BroadcastReceiver() {
                         AlarmRecovery.Source.BOOT
                     }
                     AlarmRecovery.restore(context, source)
+
+                    // same as in AlarmReceiver, for an alert that was overdue
+                    AlertFromAlarm.keepAlive(this)
 
                 } else {
                     DebugLogger.d(tag, context.getString(R.string.debug_log_app_is_disabled))

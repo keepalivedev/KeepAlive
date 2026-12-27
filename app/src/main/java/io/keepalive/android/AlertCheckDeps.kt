@@ -1,7 +1,6 @@
 package io.keepalive.android
 
 import android.app.usage.UsageEvents
-import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
 import android.content.SharedPreferences
@@ -85,7 +84,8 @@ interface AlertCheckDeps {
 
     /**
      * Dispatch the real alert via AlertService, persist the post-alert stage, and optionally restart
-     * periodic. If the service can't be started, schedules another final alarm instead.
+     * periodic. If the service can't be started the alert is sent without it, see [AlertFromAlarm], and
+     * if that fails another final alarm is scheduled.
      */
     fun dispatchFinalAlert(prefs: SharedPreferences, nowTimestamp: Long, checkPeriodHours: Float, restPeriods: MutableList<RestPeriod>)
 }
@@ -164,22 +164,7 @@ class ProductionAlertCheckDeps(private val context: Context) : AlertCheckDeps {
         val intent = Intent(context, AlertService::class.java)
             .putExtra(AlertService.EXTRA_ALERT_TRIGGER_TIMESTAMP, System.currentTimeMillis())
 
-        // nobody was contacted if the service didn't start. "alert_sent" would give up on
-        //  the alert for good, so stay in the final stage and try again instead
-        if (!startAlertService(intent)) {
-            DebugLogger.d("doAlertCheck",
-                context.getString(R.string.debug_log_alert_retry, ALERT_RETRY_MINUTES))
-            scheduleAlarm(nowTimestamp, ALERT_RETRY_MINUTES, "final", null)
-
-            // doAlertCheck cleared this before the alert, but the prompt is still up, so
-            //  unlocking the phone still has to count as the answer
-            if (!isUserUnlocked()) {
-                devicePrefs()?.edit(commit = true) {
-                    putBoolean(PrefKeys.DIRECT_BOOT_NOTIFICATION_PENDING, true)
-                }
-            }
-            return
-        }
+        val serviceStarted = startAlertService(intent)
 
         // Set last_alarm_stage to "alert_sent" now that the alert has been dispatched.
         // This serves two purposes after a reboot:
@@ -205,6 +190,25 @@ class ProductionAlertCheckDeps(private val context: Context) : AlertCheckDeps {
             DebugLogger.d("doAlertCheck", context.getString(R.string.debug_log_auto_restart_monitoring))
             scheduleAlarm(nowTimestamp, (checkPeriodHours * 60).toInt(), "periodic", restPeriods)
         }
+
+        // after the above, because a failed alert replaces both the stage and the alarm
+        if (!serviceStarted) {
+            AlertFromAlarm.send(context) { retryAlert(nowTimestamp) }
+        }
+    }
+
+    // nobody was contacted, and "alert_sent" would give up on the alert for good
+    private fun retryAlert(nowTimestamp: Long) {
+        DebugLogger.d("doAlertCheck", context.getString(R.string.debug_log_alert_retry, ALERT_RETRY_MINUTES))
+        scheduleAlarm(nowTimestamp, ALERT_RETRY_MINUTES, "final", null)
+
+        // doAlertCheck cleared this before the alert, but unlocking the phone still has to
+        //  count as the answer
+        if (!isUserUnlocked()) {
+            devicePrefs()?.edit(commit = true) {
+                putBoolean(PrefKeys.DIRECT_BOOT_NOTIFICATION_PENDING, true)
+            }
+        }
     }
 
     // returns whether the service was started
@@ -214,20 +218,15 @@ class ProductionAlertCheckDeps(private val context: Context) : AlertCheckDeps {
         // API 31+ throws ForegroundServiceStartNotAllowedException when the app is in the
         //  background without a foreground-service exemption. An exact alarm brings one, but
         //  the final alarm is inexact when the user hasn't allowed exact alarms.
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O && tryStart { context.startForegroundService(intent) }) {
-            return true
-        }
-
-        // Any alarm that can go off while the device is idle does let the app start a
-        //  background service for a few seconds. That is enough to send the SMS, place the call
-        //  and send the webhook, but the location is usually missed.
-        return tryStart { context.startService(intent) }
-    }
-
-    private fun tryStart(start: () -> ComponentName?): Boolean {
         return try {
-            // null means Android ignored the request, as it does for restricted apps
-            start() != null
+            val service = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+                context.startForegroundService(intent)
+            } else {
+                context.startService(intent)
+            }
+
+            // null means Android ignored the request
+            service != null
         } catch (t: Throwable) {
             DebugLogger.d("doAlertCheck",
                 context.getString(R.string.debug_log_failed_to_start_alert_service, t.localizedMessage),

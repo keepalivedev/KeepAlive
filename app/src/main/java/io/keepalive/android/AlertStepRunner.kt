@@ -22,7 +22,7 @@ interface AlertStepOps {
 
 /**
  * All side-effecting operations [runAlertSteps] needs. A production impl lives
- * inside [AlertService]; tests pass a fake that records calls.
+ * inside [sendAlert]; tests pass a fake that records calls.
  *
  * `locationNeeded` and `webhookEnabled` are read up-front so the sequencing
  * logic isn't coupled to preference storage. `now()` is injectable for
@@ -41,7 +41,7 @@ interface AlertDispatcher {
     /** True if the webhook delivery step is configured. */
     val webhookEnabled: Boolean
 
-    /** True if the service couldn't run in the foreground. Android stops it within seconds then. */
+    /** True without a foreground service. Android can stop the alert within a minute then. */
     val runningInBackground: Boolean
 
     fun cancelAreYouThereNotification()

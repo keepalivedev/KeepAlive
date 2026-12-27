@@ -320,8 +320,8 @@
     <string name="debug_log_alert_service_stop">Остановка службы оповещения</string>
     <string name="debug_log_alert_service_error">Произошла ошибка в службе оповещения: %1$s</string>
     <string name="debug_log_failed_to_start_alert_service">Не удалось запустить AlertService: %1$s</string>
-    <string name="debug_log_alert_service_not_foreground">Не удалось запустить AlertService на переднем плане, оповещение отправляется в фоновом режиме</string>
-    <string name="debug_log_alert_retry">Никто не был оповещён, так как не удалось запустить AlertService. Повторная попытка через %1$d мин</string>
+    <string name="debug_log_alert_without_service">Не удалось запустить AlertService, оповещение отправляется без него</string>
+    <string name="debug_log_alert_retry">Никто не был оповещён, повторная попытка отправить оповещение через %1$d мин</string>
     <string name="debug_log_auto_restart_monitoring">Автоматический перезапуск мониторинга включен, перезапуск будильника…</string>
     <string name="debug_log_sending_warning_sms">Отправка предупреждающего SMS на %1$s</string>
 

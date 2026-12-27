@@ -6,7 +6,13 @@ import android.content.ContextWrapper
 import android.content.Intent
 import android.content.SharedPreferences
 import android.os.UserManager
+import android.telephony.SmsManager
 import androidx.test.core.app.ApplicationProvider
+import io.mockk.every
+import io.mockk.mockk
+import io.mockk.mockkStatic
+import io.mockk.unmockkStatic
+import io.mockk.verify
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -17,6 +23,9 @@ import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
+import java.util.concurrent.TimeUnit
+
+private const val SMS_ALERT_SENDER_KT = "io.keepalive.android.SmsAlertSenderKt"
 
 /**
  * Pins the contract of [ProductionAlertCheckDeps.dispatchFinalAlert] when
@@ -24,12 +33,11 @@ import org.robolectric.annotation.Config
  *
  * API 31+ throws `ForegroundServiceStartNotAllowedException` from
  * `startForegroundService` when the app holds no exemption, which a final
- * alarm doesn't have if exact alarms aren't allowed. The alert must then go
- * out from a background service instead, and if that can't be started either
- * it has to be tried again. Only a started service may be recorded as
- * `last_alarm_stage = "alert_sent"`: that marker keeps a reboot from replaying
- * the alert or re-arming monitoring (issue #181), so writing it when nobody
- * was contacted gives up on the alert for good.
+ * alarm doesn't have if exact alarms aren't allowed. The alert must then be
+ * sent without the service, see [AlertFromAlarm], and if that fails it has to
+ * be tried again. `last_alarm_stage = "alert_sent"` keeps a reboot from
+ * replaying the alert or re-arming monitoring (issue #181), so leaving it
+ * there when nobody was contacted gives up on the alert for good.
  *
  * Setup: wrap the Robolectric Application with a Context that fails the
  * service starts the way the OS does, then drive dispatchFinalAlert.
@@ -41,14 +49,13 @@ class DispatchFinalAlertTest {
     private val realCtx: Context = ApplicationProvider.getApplicationContext()
 
     /**
-     * [foreground] and [background] stand in for what the OS does with
-     * startForegroundService and startService: return the component when the
-     * service was started, return null (an app the user restricted) or throw.
+     * [foreground] stands in for what the OS does with startForegroundService:
+     * return the component when the service was started, return null (an app the
+     * user restricted) or throw.
      */
     private class FakeServiceStarts(
         base: Context,
-        private val foreground: () -> ComponentName?,
-        private val background: () -> ComponentName?
+        private val foreground: () -> ComponentName?
     ) : ContextWrapper(base) {
         val foregroundStarts = mutableListOf<Intent>()
         val backgroundStarts = mutableListOf<Intent>()
@@ -58,17 +65,20 @@ class DispatchFinalAlertTest {
             return foreground()
         }
 
-        override fun startService(service: Intent): ComponentName? {
+        override fun startService(service: Intent): ComponentName {
             backgroundStarts.add(service)
-            return background()
+            return ComponentName(this, AlertService::class.java)
         }
     }
 
     private val started = { ComponentName(realCtx, AlertService::class.java) }
 
-    // Mimics ForegroundServiceStartNotAllowedException and
-    // BackgroundServiceStartNotAllowedException without needing API 31.
+    // Mimics ForegroundServiceStartNotAllowedException without needing API 31.
     private val refused = { throw IllegalStateException("Test injection: start not allowed") }
+
+    private val smsManager = mockk<SmsManager>(relaxed = true) {
+        every { divideMessage(any()) } answers { arrayListOf(firstArg<String>()) }
+    }
 
     private val devPrefs: SharedPreferences get() = getDeviceProtectedPreferences(realCtx)
     private val prefs: SharedPreferences get() = getAppSharedPreferences(realCtx)
@@ -78,81 +88,97 @@ class DispatchFinalAlertTest {
         prefs.edit().clear().commit()
         devPrefs.edit().clear().commit()
         devPrefs.edit().putString("last_alarm_stage", "final").commit()
+
+        prefs.edit().putString("PHONE_NUMBER_SETTINGS",
+            """[{"phoneNumber":"+15550100","alertMessage":"help","isEnabled":true,"includeLocation":false}]"""
+        ).commit()
+        mockkStatic(SMS_ALERT_SENDER_KT)
+        every { getSMSManager(any()) } returns smsManager
     }
 
     @After fun tearDown() {
+        unmockkStatic(SMS_ALERT_SENDER_KT)
         prefs.edit().clear().commit()
         devPrefs.edit().clear().commit()
     }
 
     private fun dispatch(
         foreground: () -> ComponentName?,
-        background: () -> ComponentName?,
         now: Long = System.currentTimeMillis()
     ): FakeServiceStarts {
-        val ctx = FakeServiceStarts(realCtx, foreground, background)
+        val ctx = FakeServiceStarts(realCtx, foreground)
         ProductionAlertCheckDeps(ctx).dispatchFinalAlert(
             prefs = prefs,
             nowTimestamp = now,
             checkPeriodHours = 12f,
             restPeriods = mutableListOf()
         )
+
+        // an alert without the service is sent on another thread
+        AlertFromAlarm.running?.await(10, TimeUnit.SECONDS)
         return ctx
     }
 
+    private fun failToSend() {
+        every { getSMSManager(any()) } throws
+                IllegalStateException("Test injection: nothing could be sent")
+    }
+
+    private fun verifyTextsSent(times: Int) =
+        verify(exactly = times) { smsManager.sendTextMessage("+15550100", null, "help", any(), null) }
+
     private fun savedStage() = devPrefs.getString("last_alarm_stage", null)
 
-    @Test fun `a foreground start is all it takes when it is allowed`() {
-        val ctx = dispatch(foreground = started, background = refused)
+    @Test fun `the service sends the alert when it is allowed to start`() {
+        val ctx = dispatch(foreground = started)
 
         assertEquals(1, ctx.foregroundStarts.size)
-        assertEquals("the alert must not be sent twice", 0, ctx.backgroundStarts.size)
+        verifyTextsSent(0)
         // "alert_sent" (not "periodic") so the BootBroadcastReceiver stays
         // disarmed after a reboot when Auto-Restart is off (issue #181).
         assertEquals("alert_sent", savedStage())
     }
 
-    @Test fun `the alert is sent from the background when a foreground start is refused`() {
-        val ctx = dispatch(foreground = refused, background = started)
+    @Test fun `the alert is sent without the service when Android refuses to start it`() {
+        val ctx = dispatch(foreground = refused)
 
-        assertEquals(1, ctx.backgroundStarts.size)
-        // the same trigger time, so AlertService would recognise a duplicate
-        assertEquals(
-            ctx.foregroundStarts.single().getLongExtra(AlertService.EXTRA_ALERT_TRIGGER_TIMESTAMP, 0L),
-            ctx.backgroundStarts.single().getLongExtra(AlertService.EXTRA_ALERT_TRIGGER_TIMESTAMP, -1L)
-        )
+        verifyTextsSent(1)
+        // an idle app can't start a background service either
+        assertEquals(0, ctx.backgroundStarts.size)
+        assertTrue(prefs.getLong("LastAlertAt", 0L) > 0L)
         assertEquals("alert_sent", savedStage())
     }
 
-    @Test fun `an alert that could not be started is tried again, not recorded as sent`() {
-        val now = System.currentTimeMillis()
+    @Test fun `the alert is sent without the service when Android ignores the start`() {
+        // an app with restricted battery use gets null instead of an exception
+        dispatch(foreground = { null })
 
-        dispatch(foreground = refused, background = refused, now = now)
+        verifyTextsSent(1)
+        assertEquals("alert_sent", savedStage())
+    }
+
+    @Test fun `an alert that could not be sent is tried again, not recorded as sent`() {
+        val now = System.currentTimeMillis()
+        failToSend()
+
+        dispatch(foreground = refused, now = now)
 
         assertRetryScheduled(now)
     }
 
-    @Test fun `unlocking the phone still answers the prompt while an alert is tried again`() {
+    @Test fun `unlocking the phone still counts as the answer while an alert is tried again`() {
         // doAlertCheck clears the flag before it sends the alert. BOOT_COMPLETED needs it
-        // to know that the unlock answers a prompt that is still up
+        // to know that the unlock is the answer
         devPrefs.edit().putBoolean("direct_boot_notification_pending", false).commit()
         val userManager = shadowOf(realCtx.getSystemService(Context.USER_SERVICE) as UserManager)
+        failToSend()
 
-        dispatch(foreground = refused, background = refused)
+        dispatch(foreground = refused)
         assertFalse(devPrefs.getBoolean("direct_boot_notification_pending", false))
 
         userManager.setUserUnlocked(false)
-        dispatch(foreground = refused, background = refused)
+        dispatch(foreground = refused)
         assertTrue(devPrefs.getBoolean("direct_boot_notification_pending", false))
-    }
-
-    @Test fun `a start that Android ignores is tried again too`() {
-        // an app with restricted battery use gets null instead of an exception
-        val now = System.currentTimeMillis()
-
-        dispatch(foreground = { null }, background = { null }, now = now)
-
-        assertRetryScheduled(now)
     }
 
     private fun assertRetryScheduled(now: Long) {
@@ -169,7 +195,7 @@ class DispatchFinalAlertTest {
         // recorded and every reader fell back to the "periodic" default. That let
         // MonitoringWatchdogWorker re-arm monitoring after an alert had already
         // been sent with Auto-Restart off - the false alerts from issue #181.
-        val ctx = dispatch(foreground = refused, background = started)
+        val ctx = dispatch(foreground = refused)
 
         assertEquals("startForegroundService doesn't exist before API 26",
             0, ctx.foregroundStarts.size)
@@ -184,7 +210,7 @@ class DispatchFinalAlertTest {
         prefs.edit().putBoolean("auto_restart_monitoring", true).commit()
         val before = System.currentTimeMillis()
 
-        dispatch(foreground = refused, background = started, now = before)
+        dispatch(foreground = refused, now = before)
 
         val saved = prefs.getLong("NextAlarmTimestamp", 0)
         assertTrue("NextAlarmTimestamp must be populated by the auto-restart, got $saved",
@@ -199,15 +225,16 @@ class DispatchFinalAlertTest {
     @Test fun `auto_restart_monitoring does not replace the retry of a failed alert`() {
         prefs.edit().putBoolean("auto_restart_monitoring", true).commit()
         val now = System.currentTimeMillis()
+        failToSend()
 
-        dispatch(foreground = refused, background = refused, now = now)
+        dispatch(foreground = refused, now = now)
 
         assertRetryScheduled(now)
     }
 
     @Test fun `auto_restart_monitoring disabled means no reschedule after dispatch`() {
         // auto_restart_monitoring defaults to false; do not set it.
-        dispatch(foreground = started, background = refused)
+        dispatch(foreground = started)
 
         assertEquals("with auto_restart_monitoring=false, NextAlarmTimestamp " +
                 "should NOT be written by dispatchFinalAlert",

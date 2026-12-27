@@ -317,8 +317,8 @@
     <string name="debug_log_alert_service_stop">正在停止提醒服务</string>
     <string name="debug_log_alert_service_error">提醒服务发生错误：%1$s</string>
     <string name="debug_log_failed_to_start_alert_service">AlertService 启动失败：%1$s</string>
-    <string name="debug_log_alert_service_not_foreground">无法在前台运行 AlertService，将在后台发送警报</string>
-    <string name="debug_log_alert_retry">由于无法启动 AlertService，尚未通知任何人，将在 %1$d 分钟后重试</string>
+    <string name="debug_log_alert_without_service">无法启动 AlertService，将直接发送警报</string>
+    <string name="debug_log_alert_retry">尚未通知任何人，将在 %1$d 分钟后再次尝试发送警报</string>
     <string name="debug_log_auto_restart_monitoring">已启用自动重启监测器，正在重新启动闹钟…</string>
     <string name="debug_log_sending_warning_sms">正在向 %1$s 发送警告短信</string>
 

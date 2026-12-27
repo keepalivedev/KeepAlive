@@ -319,8 +319,8 @@
     <string name="debug_log_alert_service_stop">Arrêt du service d\'alerte</string>
     <string name="debug_log_alert_service_error">Une erreur s\'est produite dans le service d\'alerte : %1$s</string>
     <string name="debug_log_failed_to_start_alert_service">Échec du démarrage d\'AlertService : %1$s</string>
-    <string name="debug_log_alert_service_not_foreground">Impossible d\'exécuter AlertService au premier plan, l\'alerte est envoyée depuis l\'arrière-plan</string>
-    <string name="debug_log_alert_retry">Personne n\'a été prévenu, car AlertService n\'a pas pu démarrer. Nouvel essai dans %1$d minutes</string>
+    <string name="debug_log_alert_without_service">Impossible de démarrer AlertService, l\'alerte est envoyée sans lui</string>
+    <string name="debug_log_alert_retry">Personne n\'a été prévenu, nouvel essai d\'envoi de l\'alerte dans %1$d minutes</string>
     <string name="debug_log_auto_restart_monitoring">Le redémarrage automatique de la surveillance est activé, redémarrage de l\'alarme…</string>
     <string name="debug_log_sending_warning_sms">Envoi d\'un SMS d\'avertissement à %1$s</string>
 

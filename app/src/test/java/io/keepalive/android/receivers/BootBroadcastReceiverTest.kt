@@ -2,8 +2,11 @@ package io.keepalive.android.receivers
 
 import android.content.Context
 import android.content.Intent
+import android.content.IntentFilter
+import android.os.Looper
 import androidx.test.core.app.ApplicationProvider
 import io.keepalive.android.AcknowledgeAreYouThere
+import io.keepalive.android.AlertFromAlarm
 import io.keepalive.android.AlertNotificationHelper
 import io.keepalive.android.AreYouThereOverlay
 import io.keepalive.android.RestPeriod
@@ -29,6 +32,11 @@ import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
+import org.robolectric.Shadows.shadowOf
+import org.robolectric.shadow.api.Shadow
+import org.robolectric.shadows.ShadowBroadcastPendingResult
+import java.util.concurrent.CountDownLatch
+import java.util.concurrent.TimeUnit
 
 /**
  * Tests the boot-intent branching that decides whether to acknowledge a
@@ -113,6 +121,25 @@ class BootBroadcastReceiverTest {
         assertEquals("alert_sent", getDeviceProtectedPreferences(appCtx).getString("last_alarm_stage", null))
         verify(exactly = 0) { setAlarm(any(), any(), any(), any(), any()) }
         verify(exactly = 0) { doAlertCheck(any<Context>(), any()) }
+    }
+
+    @Test fun `the receiver isn't over until an overdue alert that it sends is done`() {
+        val alert = CountDownLatch(1)
+        every { doAlertCheck(any<Context>(), any()) } answers { AlertFromAlarm.running = alert }
+
+        val receiver = BootBroadcastReceiver()
+        appCtx.registerReceiver(receiver, IntentFilter(Intent.ACTION_MY_PACKAGE_REPLACED), Context.RECEIVER_NOT_EXPORTED)
+        appCtx.sendBroadcast(Intent(Intent.ACTION_MY_PACKAGE_REPLACED))
+        shadowOf(Looper.getMainLooper()).idle()
+        appCtx.unregisterReceiver(receiver)
+
+        assertTrue(shadowOf(receiver).wentAsync())
+        val broadcast = Shadow.extract<ShadowBroadcastPendingResult>(shadowOf(receiver).originalPendingResult).future
+        Thread.sleep(200)
+        assertFalse("the alert is still being sent", broadcast.isDone)
+
+        alert.countDown()
+        broadcast.get(5, TimeUnit.SECONDS)
     }
 
     @After fun tearDown() {

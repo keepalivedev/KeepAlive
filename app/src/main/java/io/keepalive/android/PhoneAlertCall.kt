@@ -4,6 +4,7 @@ import android.Manifest
 import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
+import android.os.Build
 import android.telecom.TelecomManager
 import android.telephony.PhoneNumberUtils
 import android.util.Log
@@ -11,7 +12,7 @@ import androidx.core.content.ContextCompat
 import androidx.core.net.toUri
 import java.util.Locale
 
-fun makeAlertCall(context: Context) {
+fun makeAlertCall(context: Context, inBackground: Boolean = false) {
     try {
         val prefs = getAppSharedPreferences(context)
         val alertNotificationHelper = AlertNotificationHelper(context)
@@ -44,7 +45,14 @@ fun makeAlertCall(context: Context) {
                 callIntent.putExtra(TelecomManager.EXTRA_START_CALL_WITH_SPEAKERPHONE, true)
 
                 // launch the call intent
-                context.startActivity(callIntent)
+                // unless the app can display over other apps, Android blocks an activity that is
+                //  started from the background, without an error. Telecom can still place the call
+                if (inBackground && Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
+                    (context.getSystemService(Context.TELECOM_SERVICE) as TelecomManager)
+                        .placeCall(callIntent.data, callIntent.extras)
+                } else {
+                    context.startActivity(callIntent)
+                }
 
                 // send a notification to make sure the user knows the call was sent
                 alertNotificationHelper.sendNotification(
