@@ -12,6 +12,9 @@ import android.location.LocationManager
 import android.os.Build
 import android.os.SystemClock
 import android.os.UserManager
+import android.provider.Settings
+import android.telephony.SubscriptionManager
+import android.telephony.TelephonyManager
 import android.text.format.DateFormat
 import android.util.Log
 import androidx.annotation.ColorRes
@@ -137,6 +140,89 @@ fun smsPermissionMissing(context: Context, sharedPrefs: SharedPreferences): Bool
     return smsContacts.any { it.isEnabled && it.phoneNumber.isNotEmpty() } &&
             ContextCompat.checkSelfPermission(context, Manifest.permission.SEND_SMS) !=
             PackageManager.PERMISSION_GRANTED
+}
+
+fun hasEnabledSmsContact(sharedPrefs: SharedPreferences): Boolean {
+    val smsContacts: MutableList<SMSEmergencyContactSetting> =
+        loadJSONSharedPreference(sharedPrefs, PrefKeys.PHONE_NUMBER_SETTINGS)
+
+    return smsContacts.any { it.isEnabled && it.phoneNumber.isNotEmpty() }
+}
+
+// how long after a start the phone may still be looking for its SIM
+private const val SIM_START_TIME_MS = 5 * 60_000L
+
+// whether there is a SIM that can send SMS, or null when that isn't certain. only for telling
+//  the user beforehand (issue #260): an alert is attempted whatever this says
+fun canSimSendSms(context: Context): Boolean? {
+    return try {
+        if (!context.packageManager.hasSystemFeature(PackageManager.FEATURE_TELEPHONY)) {
+            return false
+        }
+
+        val sims = getSmsSimStates(context).map { isSimUsable(context, it) }
+        when {
+            sims.any { it == true } -> true
+            sims.isEmpty() || sims.any { it == null } -> null
+            else -> false
+        }
+    } catch (e: Exception) {
+        Log.e("canSimSendSms", "Failed checking the SIM", e)
+        null
+    }
+}
+
+// the state of the SIM that an alert is sent with, or of every slot if that one isn't known
+private fun getSmsSimStates(context: Context): List<Int> {
+    val telephonyManager = context.getSystemService(Context.TELEPHONY_SERVICE) as? TelephonyManager
+        ?: return emptyList()
+
+    val subscriptionId = getDefaultSmsSubscriptionId(context)
+    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.N &&
+        subscriptionId != SubscriptionManager.INVALID_SUBSCRIPTION_ID
+    ) {
+        val state = telephonyManager.createForSubscriptionId(subscriptionId).simState
+        if (state != TelephonyManager.SIM_STATE_UNKNOWN) return listOf(state)
+    }
+
+    // the state of the phone as a whole is unknown unless every slot is empty, which an
+    //  eSIM without a profile isn't, and a SIM that is locked may not be known yet
+    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+        return (0 until telephonyManager.phoneCount).map { telephonyManager.getSimState(it) }
+    }
+
+    // an older Android can't be asked about a slot, and with two it may mean the other one
+    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M && telephonyManager.phoneCount == 1) {
+        return listOf(telephonyManager.simState)
+    }
+    return emptyList()
+}
+
+private fun isSimUsable(context: Context, simState: Int): Boolean? {
+    val isStarting = SystemClock.elapsedRealtime() < SIM_START_TIME_MS
+
+    return when (simState) {
+        TelephonyManager.SIM_STATE_READY -> true
+
+        TelephonyManager.SIM_STATE_PIN_REQUIRED,
+        TelephonyManager.SIM_STATE_PUK_REQUIRED,
+        TelephonyManager.SIM_STATE_NETWORK_LOCKED,
+        TelephonyManager.SIM_STATE_PERM_DISABLED,
+        TelephonyManager.SIM_STATE_CARD_RESTRICTED -> false
+
+        TelephonyManager.SIM_STATE_ABSENT,
+        TelephonyManager.SIM_STATE_CARD_IO_ERROR -> if (isStarting) null else false
+
+        // switched off, or an eSIM without a profile. but airplane mode can cause this too, and
+        //  then there is nothing wrong with the SIM
+        TelephonyManager.SIM_STATE_NOT_READY -> {
+            val isAirplaneMode = Settings.Global.getInt(
+                context.contentResolver, Settings.Global.AIRPLANE_MODE_ON, 0) != 0
+            if (isStarting || isAirplaneMode) null else false
+        }
+
+        else -> null
+    }
 }
 
 // location was requested for an SMS contact or the webhook but the device's location

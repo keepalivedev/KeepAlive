@@ -99,6 +99,8 @@
     <string name="monitoring_permissions_required_message">Monitorowanie jest włączone lecz nie wszystkie uprawnienia zostały przyznane. Kliknij przycisk "Udziel Uprawnień" poniżej.</string>
     <string name="monitoring_sms_permission_required_title">Potrzebuje Uprawnienia SMS</string>
     <string name="monitoring_sms_permission_required_message">Monitorowanie jest włączone, lecz Keep Alive nie ma uprawnienia do wysyłania SMS, więc nie można wysłać alarmu SMS. Kliknij przycisk "Udziel Uprawnień" poniżej.</string>
+    <string name="monitoring_no_usable_sim_title">Brak działającej karty SIM</string>
+    <string name="monitoring_no_usable_sim_message">Monitorowanie działa, ale nie ma karty SIM, która może wysyłać SMS, więc nie można wysłać alarmu SMS. Sprawdź, czy karta SIM jest włożona, włączona i odblokowana kodem PIN.</string>
     <string name="alarm_message_too_long_message">Wiadomość nie może mieć więcej niż 160 znaków.</string>
     <string name="phone_number_invalid_message">Wpisz poprawny numer telefonu.</string>
     <string name="time_period_too_short_message">Musi wynosić co najmniej 0.17 godziny (10 minut).</string>
@@ -155,6 +157,7 @@
     <string name="sms_service_failure_notification_text">Wystąpił błąd podczas wysyłania Alertu SMS, upewnij się, że masz aktywną kartę SIM</string>
     <string name="sms_permission_revoked_notification_title">Uprawnienie SMS nie jest przyznane!</string>
     <string name="sms_permission_revoked_notification_text">Keep Alive nie może wysyłać alarmów SMS. Dotknij tutaj, aby otworzyć aplikację i przyznać uprawnienie SMS.</string>
+    <string name="no_usable_sim_notification_text">Keep Alive nie może wysyłać alarmów SMS. Sprawdź, czy karta SIM jest włożona, włączona i odblokowana kodem PIN.</string>
     <string name="background_restricted_notification_title">Aktywność w tle jest ograniczona!</string>
     <string name="background_restricted_notification_text">Keep Alive może nie być w stanie sprawdzać aktywności ani wysyłać alarmów. Naciśnij tutaj, aby otworzyć aplikację i zezwolić na aktywność w tle.</string>
     <string name="alert_service_notification_title">Wysyłanie alertu…</string>
@@ -379,6 +382,7 @@
     <!-- AlarmReceiver.kt -->
     <string name="debug_log_alarm_just_fired">Alarm właśnie się uruchomił!</string>
     <string name="debug_log_sms_permission_revoked">Uprawnienie SEND_SMS nie jest przyznane!</string>
+    <string name="debug_log_no_usable_sim">Nie ma karty SIM, która może wysyłać SMS!</string>
     <string name="debug_log_background_restricted">Aktywność w tle jest ograniczona przez ustawienia baterii</string>
     <string name="debug_log_secondary_user">Działa w dodatkowym profilu użytkownika, po ponownym uruchomieniu nic nie może działać, dopóki ten użytkownik nie zostanie uruchomiony</string>
     <string name="debug_log_other_user_active">Brak aktywności w tym profilu, ale używany jest inny profil użytkownika, liczone jako aktywność</string>

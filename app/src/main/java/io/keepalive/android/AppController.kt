@@ -32,6 +32,7 @@ class AppController : Application() {
         const val PERMISSION_REVOKED_NOTIFICATION_ID = 7
         const val BACKGROUND_RESTRICTED_NOTIFICATION_ID = 8
         const val ALARM_SERVICE_NOTIFICATION_ID = 9
+        const val NO_USABLE_SIM_NOTIFICATION_ID = 10
 
         // when doing a sanity check to see if we can see ANY events, this is the # of hours
         //  to use with getLastDeviceActivity().  if the user has a higher value set it

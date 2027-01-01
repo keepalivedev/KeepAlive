@@ -635,6 +635,20 @@ class MainActivity : AppCompatActivity() {
                         monitoringMessageTextView.text =
                             getString(R.string.monitoring_no_recipient_message)
 
+                    } else if (hasEnabledSmsContact(sharedPrefs) && canSimSendSms(this) == false) {
+
+                        // everything else on the phone can keep working over wi-fi, so the
+                        //  user may not notice by themselves (issue #260)
+                        DebugLogger.d(tag, getString(R.string.debug_log_no_usable_sim))
+
+                        monitoringStatusTextView.text =
+                            getString(R.string.monitoring_no_usable_sim_title)
+                        monitoringStatusTextView.setTextColor(
+                            getColorCompat(this, R.color.monitoringImpaired)
+                        )
+                        monitoringMessageTextView.text =
+                            getString(R.string.monitoring_no_usable_sim_message)
+
                     } else if (locationNeededButDisabled(this, sharedPrefs)) {
 
                         // a contact or the webhook includes location but the device's

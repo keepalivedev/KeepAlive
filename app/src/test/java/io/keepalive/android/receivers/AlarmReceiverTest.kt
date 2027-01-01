@@ -8,7 +8,10 @@ import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
 import android.content.IntentFilter
+import android.content.pm.PackageManager
 import android.os.Looper
+import android.os.UserManager
+import android.telephony.TelephonyManager
 import androidx.test.core.app.ApplicationProvider
 import io.keepalive.android.AlertFromAlarm
 import io.keepalive.android.AppController
@@ -340,5 +343,105 @@ class AlarmReceiverTest {
         assertTrue("no notification when not restricted", !hasBackgroundRestrictedNotification())
         assertEquals("marker cleared once the restriction is lifted",
             0L, getAppSharedPreferences(appCtx).getLong("background_restricted_notified_at", 0L))
+    }
+
+    // --- background SIM check (issue #260) ------------------------------------
+
+    private val nm = appCtx.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
+
+    private fun setSimState(state: Int) {
+        shadowOf(appCtx.packageManager).setSystemFeature(PackageManager.FEATURE_TELEPHONY, true)
+        shadowOf(appCtx.getSystemService(Context.TELEPHONY_SERVICE) as TelephonyManager)
+            .setSimState(0, state)
+    }
+
+    private fun hasSimNotification() =
+        shadowOf(nm).getNotification(null, AppController.NO_USABLE_SIM_NOTIFICATION_ID) != null
+
+    private fun simNotifiedAt() =
+        getDeviceProtectedPreferences(appCtx).getLong("no_usable_sim_notified_at", 0L)
+
+    private fun checkWithSim(state: Int) {
+        grantPermissions(Manifest.permission.POST_NOTIFICATIONS, Manifest.permission.SEND_SMS)
+        setSimState(state)
+        AlarmReceiver().onReceive(appCtx, Intent().putExtra("AlarmStage", "periodic"))
+    }
+
+    @Test fun `a locked SIM posts a notification and still runs the check`() {
+        seedSmsContact()
+
+        checkWithSim(TelephonyManager.SIM_STATE_PIN_REQUIRED)
+
+        assertTrue(hasSimNotification())
+        assertNotEquals(0L, simNotifiedAt())
+        verify(exactly = 1) { doAlertCheck(any<Context>(), "periodic") }
+    }
+
+    @Test fun `a locked SIM without an enabled SMS contact stays silent`() {
+        seedSmsContact("""[{"phoneNumber":"5550100","alertMessage":"test","isEnabled":false,"includeLocation":false}]""")
+
+        checkWithSim(TelephonyManager.SIM_STATE_PIN_REQUIRED)
+
+        assertFalse(hasSimNotification())
+    }
+
+    @Test fun `a locked SIM notifies at most once per day`() {
+        seedSmsContact()
+        checkWithSim(TelephonyManager.SIM_STATE_PIN_REQUIRED)
+        val firstNotifiedAt = simNotifiedAt()
+        nm.cancelAll()
+
+        checkWithSim(TelephonyManager.SIM_STATE_PIN_REQUIRED)
+        assertFalse("no second notification within 24h", hasSimNotification())
+        assertEquals(firstNotifiedAt, simNotifiedAt())
+
+        getDeviceProtectedPreferences(appCtx).edit()
+            .putLong("no_usable_sim_notified_at", System.currentTimeMillis() - 25 * 60 * 60_000L)
+            .commit()
+        checkWithSim(TelephonyManager.SIM_STATE_PIN_REQUIRED)
+        assertTrue("it is said again the next day", hasSimNotification())
+    }
+
+    @Test fun `a SIM that works again takes the warning back and the next failure notifies at once`() {
+        seedSmsContact()
+        checkWithSim(TelephonyManager.SIM_STATE_PIN_REQUIRED)
+
+        checkWithSim(TelephonyManager.SIM_STATE_READY)
+        assertFalse(hasSimNotification())
+        assertEquals(0L, simNotifiedAt())
+
+        checkWithSim(TelephonyManager.SIM_STATE_PIN_REQUIRED)
+        assertTrue(hasSimNotification())
+    }
+
+    @Test fun `a warning from before the first unlock is taken back after it`() {
+        // the phone restarted and waits for both the SIM's PIN and its own
+        val userManager = shadowOf(appCtx.getSystemService(Context.USER_SERVICE) as UserManager)
+        seedSmsContact()
+        userManager.setUserUnlocked(false)
+        getDeviceProtectedPreferences(appCtx).edit()
+            .putBoolean("enabled", true)
+            .putString("PHONE_NUMBER_SETTINGS", enabledContactJson)
+            .commit()
+        checkWithSim(TelephonyManager.SIM_STATE_PIN_REQUIRED)
+        assertTrue(hasSimNotification())
+
+        userManager.setUserUnlocked(true)
+        checkWithSim(TelephonyManager.SIM_STATE_READY)
+
+        assertFalse(hasSimNotification())
+    }
+
+    @Test fun `a SIM state that isn't certain changes nothing`() {
+        seedSmsContact()
+        checkWithSim(TelephonyManager.SIM_STATE_UNKNOWN)
+        assertFalse(hasSimNotification())
+
+        checkWithSim(TelephonyManager.SIM_STATE_PIN_REQUIRED)
+        val notifiedAt = simNotifiedAt()
+        checkWithSim(TelephonyManager.SIM_STATE_UNKNOWN)
+
+        assertTrue(hasSimNotification())
+        assertEquals(notifiedAt, simNotifiedAt())
     }
 }

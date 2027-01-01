@@ -57,6 +57,9 @@ class AlarmReceiver : BroadcastReceiver() {
             // failure notification if an SMS attempt actually fails
             checkSmsPermissionStillGranted(context, prefs)
 
+            // and about a SIM that is missing, switched off or locked (issue #260)
+            checkSimUsable(context, prefs)
+
             // likewise warn about the "Restricted" battery setting, which delays or
             //  drops these very alarms (issue #194)
             checkBackgroundNotRestricted(context, prefs)
@@ -140,6 +143,54 @@ class AlarmReceiver : BroadcastReceiver() {
         } catch (e: Exception) {
             // never let the permission check interfere with the alert check
             Log.e(tag, "Error checking SMS permission from background", e)
+        }
+    }
+
+    // Without a usable SIM no SMS can be sent, which is easy to miss when everything else
+    // works over Wi-Fi. Warn about it before an alert is needed, at most once a day while
+    // it stays that way (issue #260).
+    private fun checkSimUsable(context: Context, prefs: SharedPreferences) {
+        try {
+            if (!hasEnabledSmsContact(prefs)) {
+                return
+            }
+
+            // when it isn't certain, leave everything as it is until the next check
+            val canSend = canSimSendSms(context) ?: return
+
+            // the SIM often waits for its PIN from before the first unlock until after it, and
+            //  the other preferences aren't the same ones then
+            val statePrefs = getDeviceProtectedPreferences(context)
+
+            if (canSend) {
+                // clear the notified marker so that the next time notifies immediately. a SIM
+                //  often works again without the app being opened, so take the warning back too
+                if (statePrefs.getLong(PrefKeys.NO_USABLE_SIM_NOTIFIED_AT, 0L) != 0L) {
+                    statePrefs.edit { putLong(PrefKeys.NO_USABLE_SIM_NOTIFIED_AT, 0L) }
+                    AlertNotificationHelper(context)
+                        .cancelNotification(AppController.NO_USABLE_SIM_NOTIFICATION_ID)
+                }
+                return
+            }
+
+            DebugLogger.d(tag, context.getString(R.string.debug_log_no_usable_sim))
+
+            // notify at most once per day while there is no usable SIM
+            val lastNotifiedAt = statePrefs.getLong(PrefKeys.NO_USABLE_SIM_NOTIFIED_AT, 0L)
+            if (System.currentTimeMillis() - lastNotifiedAt < 24 * 60 * 60 * 1000L) {
+                return
+            }
+
+            AlertNotificationHelper(context).sendNotification(
+                context.getString(R.string.monitoring_no_usable_sim_title),
+                context.getString(R.string.no_usable_sim_notification_text),
+                AppController.NO_USABLE_SIM_NOTIFICATION_ID
+            )
+
+            statePrefs.edit { putLong(PrefKeys.NO_USABLE_SIM_NOTIFIED_AT, System.currentTimeMillis()) }
+        } catch (e: Exception) {
+            // never let the SIM check interfere with the alert check
+            Log.e(tag, "Error checking the SIM from background", e)
         }
     }
 

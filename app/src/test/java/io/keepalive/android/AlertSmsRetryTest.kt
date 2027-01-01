@@ -39,7 +39,9 @@ import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
+import org.junit.Assert.assertNotSame
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertSame
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
@@ -745,6 +747,146 @@ class AlertSmsRetryTest {
         report(late, SmsManager.RESULT_ERROR_GENERIC_FAILURE)
 
         assertEquals(setOf(AppController.SMS_ALERT_SENT_NOTIFICATION_ID), postedIds())
+    }
+
+    // what is posted now. Android makes a sound for each new one
+    private fun failure() = shadowOf(nm).getNotification(AppController.SMS_ALERT_FAILURE_NOTIFICATION_ID)
+
+    @Test fun `every alert that fails is shown again`() {
+        sendAlert()
+        report(sent.last(), SmsManager.RESULT_ERROR_NO_SERVICE)
+        val first = failure()
+        assertNotNull(first)
+
+        passTime(Duration.ofHours(1))
+        sendAlert()
+        report(sent.last(), SmsManager.RESULT_ERROR_NO_SERVICE)
+
+        assertNotSame("the old one has to be replaced", first, failure())
+    }
+
+    @Test fun `every test alert that fails is shown again`() {
+        AlertMessageSender(appCtx).sendAlertMessage()
+        report(sent.last(), SmsManager.RESULT_ERROR_NO_SERVICE)
+        val first = failure()
+        assertNotNull(first)
+
+        passTime(Duration.ofMinutes(19))
+        AlertMessageSender(appCtx).sendAlertMessage()
+        report(sent.last(), SmsManager.RESULT_ERROR_NO_SERVICE)
+
+        assertNotSame("the old one has to be replaced", first, failure())
+    }
+
+    @Test fun `a late failure of one test alert doesn't hide that of the next`() {
+        AlertMessageSender(appCtx).sendAlertMessage()
+        ShadowSystemClock.advanceBy(Duration.ofMinutes(1))
+        AlertMessageSender(appCtx).sendAlertMessage()
+
+        report(sent[0], SmsManager.RESULT_ERROR_NO_SERVICE)
+        nm.cancelAll()
+        report(sent[1], SmsManager.RESULT_ERROR_NO_SERVICE)
+
+        assertNotNull(failure())
+    }
+
+    @Test fun `results of two test alerts that come in mixed up show each of them once`() {
+        seedContacts(contact(ann), contact(bob))
+        AlertMessageSender(appCtx).sendAlertMessage()
+        ShadowSystemClock.advanceBy(Duration.ofMinutes(1))
+        AlertMessageSender(appCtx).sendAlertMessage()
+
+        report(sent[0], SmsManager.RESULT_ERROR_NO_SERVICE)
+        report(sent[2], SmsManager.RESULT_ERROR_NO_SERVICE)
+        val second = failure()
+        assertNotNull(second)
+        report(sent[1], SmsManager.RESULT_ERROR_NO_SERVICE)
+        report(sent[3], SmsManager.RESULT_ERROR_NO_SERVICE)
+
+        assertSame(second, failure())
+    }
+
+    @Test fun `an alert that fails for several contacts is shown once`() {
+        seedContacts(contact(ann, "one|two"), contact(bob))
+        for (send in listOf({ sendAlert(); Unit }, { AlertMessageSender(appCtx).sendAlertMessage() })) {
+            nm.cancelAll()
+            passTime(Duration.ofHours(1))
+            val before = sent.size
+            send()
+            val texts = sent.drop(before)
+
+            report(texts[0], SmsManager.RESULT_ERROR_NO_SERVICE, part = 0)
+            val first = failure()
+            assertNotNull(first)
+            report(texts[0], SmsManager.RESULT_ERROR_NO_SERVICE, part = 1)
+            report(texts[1], SmsManager.RESULT_ERROR_RADIO_OFF)
+
+            assertSame(first, failure())
+        }
+    }
+
+    @Test fun `sending the same alert again doesn't show it again`() {
+        sendAlert()
+        report(sent.last(), SmsManager.RESULT_ERROR_NO_SERVICE)
+        val first = failure()
+
+        fireRetry()
+        report(sent.last(), SmsManager.RESULT_ERROR_NO_SERVICE)
+        assertSame(first, failure())
+
+        // also not when the user has seen it
+        nm.cancelAll()
+        fireRetry()
+        report(sent.last(), SmsManager.RESULT_ERROR_NO_SERVICE)
+        assertEquals(emptySet<Int>(), postedIds())
+    }
+
+    @Test fun `a text that can't even be handed over counts the same`() {
+        every { sms.sendTextMessage(any(), any(), any(), any(), any()) } throws SecurityException("no")
+        seedContacts(contact(ann), contact(bob))
+        sendAlert()
+        val first = failure()
+        assertNotNull(first)
+
+        fireRetry()
+        assertSame(first, failure())
+
+        passTime(Duration.ofHours(1))
+        sendAlert()
+        assertNotSame(first, failure())
+    }
+
+    @Test fun `a location that fails after the alert went through is shown`() {
+        val alertAt = sendAlert()
+        report(sent.last(), SmsManager.RESULT_ERROR_NO_SERVICE)
+        report(fireRetry().single(), Activity.RESULT_OK)
+        assertNull(failure())
+
+        seedContacts(contact(ann, includeLocation = true))
+        AlertMessageSender(appCtx).sendLocationAlertMessage("on the hill", alertAt)
+        report(sent.last(), SmsManager.RESULT_ERROR_NO_SERVICE)
+
+        assertNotNull(failure())
+    }
+
+    @Test fun `without an SMS manager every alert is shown, but not every retry`() {
+        fun unable() = shadowOf(nm).getNotification(AppController.SMS_ALERT_SENT_NOTIFICATION_ID)
+        sendAlert()
+        report(sent.last(), SmsManager.RESULT_ERROR_NO_SERVICE)
+        nm.cancelAll()
+        every { getSMSManager(any()) } returns null
+
+        fireRetry()
+        assertEquals("the same alert", emptySet<Int>(), postedIds())
+
+        passTime(Duration.ofHours(1))
+        sendAlert()
+        val first = unable()
+        assertNotNull(first)
+
+        passTime(Duration.ofHours(1))
+        sendAlert()
+        assertNotSame(first, unable())
     }
 
     // ---- a restart ---------------------------------------------------------
