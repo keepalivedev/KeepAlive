@@ -86,8 +86,6 @@ Try these while the alarm of a sound case is ringing.
 | STP-02 | Tap the pre-warning's notification | That counts as the answer: the pre-warning and the alarm end, after unlocking if the phone is locked |
 | SND-05 | Let another app notify: send yourself a message | The alarm keeps ringing |
 | STP-03 | No apps to monitor selected. Unlock the phone | The pre-warning and the sound end at once. No alert SMS follows after the waiting time |
-| STP-04 | One app to monitor selected. Unlock the phone | The pre-warning stays |
-| STP-04 | Then open the monitored app, and do not answer the pre-warning | The pre-warning does not end right away. The use of the app is counted when the waiting time runs out: the pre-warning then goes away and no alert is sent |
 | STP-05 | "Show full-screen 'Are you there?' prompt" off. Let the pre-warning come on the locked phone, then tap its notification | The screen turns on and shows the notification. Its text says what confirms: a tap, and an unlock if the phone asks for one |
 
 ### Phone calls
@@ -153,6 +151,8 @@ Turn monitoring on again afterwards.
 | SND-08 | Watch the first seconds of a pre-warning | No double sound |
 | CAL-05 | An incoming call in the last five minutes before the alert (with a waiting time of 10 minutes: from minute 6) | KeepAlive does not step aside: the pre-warning stays up and the alarm keeps ringing, so that the alert cannot go out unseen behind a call |
 | CAL-05 | An incoming call in the first minutes of the waiting time, answered and kept going | The pre-warning steps aside for the call, and comes back with its alarm during the call, five minutes before the alert |
+| STP-04 | Monitoring method set to selected apps instead of the lock screen, one app selected. Let the pre-warning come and unlock the phone | The pre-warning stays: with selected apps an unlock is not the answer |
+| STP-04 | Then open the selected app, and do not answer the pre-warning | The pre-warning does not end right away. The use of the app is counted when the waiting time runs out: the pre-warning then goes away and no alert is sent |
 | KEEP-02 | KeepAlive in a secondary user profile | The notice appears, and use of another profile counts as activity |
 | UI-01 | Turn the phone to landscape during the pre-warning | The "I'm OK" button is fully visible |
 | SND-09 | A hearing aid paired under Settings > Accessibility > Hearing devices. Let the pre-warning ring. Repeat with Android's audio routing for ringtones and alarms set to the hearing device and to the phone speaker | Note whether the pre-warning is heard in the hearing aid, on the speaker, or both, and how loud |
