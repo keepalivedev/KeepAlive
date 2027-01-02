@@ -14,7 +14,9 @@ repository: <https://github.com/viktoriasee/KeepAlive/blob/hardware-tests/script
 
 ## What you need
 
-- The phone under test, with a screen lock (fingerprint, PIN, pattern or password).
+- The phone under test, with a screen lock (fingerprint, PIN, pattern or password) and an
+  Android version that still gets security updates. The list does not cover how older
+  versions differ.
 - A second phone to call the first one and to receive the alert SMS.
 - A blockout (Faraday) bag for the no-service case, or a place known to have no
   reception. Airplane mode does not stand in for it.
@@ -58,7 +60,7 @@ variant, and, for the call cases, the phone app and its version.
 
 ### Sound
 
-| ID | State | Expected |
+| ID&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp; | State | Expected |
 | --- | --- | --- |
 | SND-01 | Any | The alarm repeats until the pre-warning is answered. Let it ring for three minutes |
 | SND-02 | Silent mode, no headset | Rings on the speaker and vibrates |
@@ -79,7 +81,7 @@ phone only the media volume can be changed by hand.
 
 Try these while the alarm of a sound case is ringing.
 
-| ID | Do | Expected |
+| ID&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp; | Do | Expected |
 | --- | --- | --- |
 | STP-01 | Press the volume keys | The alarm keeps ringing |
 | STP-02 | Pull the notification shade down and close it again, without tapping anything | The alarm keeps ringing |
@@ -94,7 +96,7 @@ Call the locked phone from the second phone while the pre-warning is ringing. Le
 ring before you touch anything. Voicemail may take the call after a while: call again
 whenever you need to.
 
-| ID | Do | Expected |
+| ID&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp; | Do | Expected |
 | --- | --- | --- |
 | KEEP-05 | Let it ring | KeepAlive's alarm stops and its window closes |
 | CAL-01 | Look at the screen | The call screen is on top and shows the caller |
@@ -114,7 +116,7 @@ call behind Android's unlock prompt in both situations
 
 ### Setup, on a fresh install
 
-| ID | Do | Expected |
+| ID&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp; | Do | Expected |
 | --- | --- | --- |
 | SET-01 | Tap "Grant permissions" once | The requests follow one another without a second tap |
 | SET-02 | Add an SMS contact before any pre-warning has appeared | The SMS permission is requested then. Without it the main screen says that no alert can be sent |
@@ -126,7 +128,7 @@ call behind Android's unlock prompt in both situations
 
 Do not answer the pre-warning, and let the waiting time run out.
 
-| ID | State | Expected |
+| ID&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp; | State | Expected |
 | --- | --- | --- |
 | CON-02 | Two enabled contacts and one disabled | Each enabled contact gets exactly one alert SMS, the disabled one none |
 | SYS-02 | Airplane mode on before the waiting time runs out, off fifteen minutes later | The alert SMS is sent once the network is back, or the phone says that it failed |
@@ -137,7 +139,7 @@ Turn monitoring on again afterwards.
 
 ### Reboot
 
-| ID | Do | Expected |
+| ID&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp; | Do | Expected |
 | --- | --- | --- |
 | SYS-01 | Monitoring on. Restart the phone and do not unlock it. Wait for the check period | The pre-warning appears and rings before the first unlock |
 | SYS-01 | Unlock the phone | The pre-warning is answered and no alert follows |
@@ -145,13 +147,13 @@ Turn monitoring on again afterwards.
 
 ## Occasionally
 
-| ID | Do | Expected |
+| ID&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp; | Do | Expected |
 | --- | --- | --- |
 | SND-07 | Do Not Disturb on: priority only, alarms only, total silence. One pre-warning each | Note whether the alarm gets through |
 | SND-08 | Watch the first seconds of a pre-warning | No double sound |
 | CAL-05 | An incoming call in the last five minutes before the alert (with a waiting time of 10 minutes: from minute 6) | KeepAlive does not step aside: the pre-warning stays up and the alarm keeps ringing, so that the alert cannot go out unseen behind a call |
 | CAL-05 | An incoming call in the first minutes of the waiting time, answered and kept going | The pre-warning steps aside for the call, and comes back with its alarm during the call, five minutes before the alert |
-| STP-04 | Monitoring method set to selected apps instead of the lock screen, one app selected. Let the pre-warning come and unlock the phone | The pre-warning stays: with selected apps an unlock is not the answer |
+| STP-04 | In KeepAlive's settings choose one app under "Monitoring Method", instead of "Device Lock/Unlock". Leave the phone's own screen lock as it is. Let the pre-warning come and unlock the phone | The pre-warning stays: with selected apps an unlock is not the answer |
 | STP-04 | Then open the selected app, and do not answer the pre-warning | The pre-warning does not end right away. The use of the app is counted when the waiting time runs out: the pre-warning then goes away and no alert is sent |
 | KEEP-02 | KeepAlive in a secondary user profile | The notice appears, and use of another profile counts as activity |
 | UI-01 | Turn the phone to landscape during the pre-warning | The "I'm OK" button is fully visible |
@@ -168,6 +170,6 @@ microphone. Not tested so far.
 Keep a table like this in the release issue, with what you saw and heard as the
 result:
 
-| ID | GrapheneOS | Pixel OS | Seen and heard |
+| ID&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp; | GrapheneOS | Pixel OS | Seen and heard |
 | --- | --- | --- | --- |
 | SND-04 silent mode, headset | pass | pass | speaker and headset, continuous |
