@@ -82,10 +82,12 @@ Try these while the alarm of a sound case is ringing.
 | ID | Do | Expected |
 | --- | --- | --- |
 | STP-01 | Press the volume keys | The alarm keeps ringing |
-| STP-02 | Pull the notification shade down and tap the pre-warning | The alarm keeps ringing |
+| STP-02 | Pull the notification shade down and close it again, without tapping anything | The alarm keeps ringing |
+| STP-02 | Tap the pre-warning's notification | That counts as the answer: the pre-warning and the alarm end, after unlocking if the phone is locked |
 | SND-05 | Let another app notify: send yourself a message | The alarm keeps ringing |
 | STP-03 | No apps to monitor selected. Unlock the phone | The pre-warning and the sound end at once. No alert SMS follows after the waiting time |
-| STP-04 | One app to monitor selected. Unlock the phone | The pre-warning stays. Opening the monitored app ends it |
+| STP-04 | One app to monitor selected. Unlock the phone | The pre-warning stays |
+| STP-04 | Then open the monitored app, and do not answer the pre-warning | The pre-warning does not end right away. The use of the app is counted when the waiting time runs out: the pre-warning then goes away and no alert is sent |
 | STP-05 | "Show full-screen 'Are you there?' prompt" off. Let the pre-warning come on the locked phone, then tap its notification | The screen turns on and shows the notification. Its text says what confirms: a tap, and an unlock if the phone asks for one |
 
 ### Phone calls
