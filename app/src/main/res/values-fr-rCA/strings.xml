@@ -99,6 +99,8 @@
     <string name="monitoring_permissions_required_message">La surveillance est activée, mais toutes les autorisations n\'ont pas été accordées. Veuillez cliquer sur le bouton « Accorder des autorisations » ci-dessous.</string>
     <string name="monitoring_sms_permission_required_title">Autorisation SMS requise</string>
     <string name="monitoring_sms_permission_required_message">La surveillance est activée, mais Keep Alive n\'est pas autorisé à envoyer des SMS, donc aucune alerte SMS ne peut être envoyée. Veuillez cliquer sur le bouton « Accorder des autorisations » ci-dessous.</string>
+    <string name="monitoring_no_usable_sim_title">Aucune carte SIM utilisable</string>
+    <string name="monitoring_no_usable_sim_message">La surveillance est en cours, mais aucune carte SIM ne peut envoyer de SMS, donc aucune alerte SMS ne peut être envoyée. Veuillez vérifier qu\'une carte SIM est insérée, activée et déverrouillée avec son NIP.</string>
     <string name="alarm_message_too_long_message">Le message ne peut pas contenir plus de 160 caractères.</string>
     <string name="phone_number_invalid_message">Veuillez saisir un numéro de téléphone valide.</string>
     <string name="time_period_too_short_message">Doit être d\'au moins 0.17 heure (10 minutes).</string>
@@ -154,6 +156,7 @@
     <string name="sms_service_failure_notification_text">Une erreur s\'est produite lors de la tentative d\'envoi d\'un SMS d\'alerte, veuillez vérifier que vous disposez d\'une carte SIM active</string>
     <string name="sms_permission_revoked_notification_title">L\'autorisation SMS n\'est pas accordée!</string>
     <string name="sms_permission_revoked_notification_text">Keep Alive ne peut pas envoyer d\'alertes SMS. Touchez ici pour ouvrir l\'application et accorder l\'autorisation SMS.</string>
+    <string name="no_usable_sim_notification_text">Keep Alive ne peut pas envoyer d\'alertes SMS. Veuillez vérifier qu\'une carte SIM est insérée, activée et déverrouillée avec son NIP.</string>
     <string name="background_restricted_notification_title">L\'activité en arrière-plan est restreinte!</string>
     <string name="background_restricted_notification_text">Keep Alive pourrait ne pas pouvoir effectuer ses vérifications d\'activité ni envoyer d\'alertes. Appuyez ici pour ouvrir l\'application et autoriser l\'activité en arrière-plan.</string>
     <string name="alert_service_notification_title">Envoi de l\'alerte en cours…</string>
@@ -378,6 +381,7 @@
     <!-- AlarmReceiver.kt -->
     <string name="debug_log_alarm_just_fired">L\'alarme vient de se déclencher!</string>
     <string name="debug_log_sms_permission_revoked">L\'autorisation SEND_SMS n\'est pas accordée!</string>
+    <string name="debug_log_no_usable_sim">Aucune carte SIM ne peut envoyer de SMS!</string>
     <string name="debug_log_background_restricted">L\'activité en arrière-plan est restreinte par les paramètres de batterie</string>
     <string name="debug_log_secondary_user">Exécution dans un profil d\'utilisateur secondaire, rien ne peut s\'exécuter après un redémarrage tant que cet utilisateur n\'est pas démarré</string>
     <string name="debug_log_other_user_active">Aucune activité dans ce profil, mais un autre profil d\'utilisateur est en cours d\'utilisation, compté comme activité</string>

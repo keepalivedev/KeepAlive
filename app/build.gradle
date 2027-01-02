@@ -89,6 +89,9 @@ android {
             // NOTE: AGP's UnitTestOptions only exposes all{} (no configureEach) —
             //  the IDE's "use configureEach" hint is a false positive here.
             all {
+                // the suite no longer fits in Gradle's default of 512 MB; it slowed
+                //  down and then failed with an OutOfMemoryError in CI
+                maxHeapSize = "1g"
                 // required for JaCoCo to see coverage from Robolectric tests
                 jacoco {
                     includeNoLocationClasses = true

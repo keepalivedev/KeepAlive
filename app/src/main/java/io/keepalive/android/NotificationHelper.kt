@@ -144,7 +144,7 @@ class AlertNotificationHelper(private val context: Context) {
         }
     }
 
-    private fun notificationExists(notificationId: Int): Boolean {
+    fun notificationExists(notificationId: Int): Boolean {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
             return notificationManager.activeNotifications.any { it.id == notificationId }
         }
@@ -160,6 +160,11 @@ class AlertNotificationHelper(private val context: Context) {
             true
         }
     }
+
+    // whether the last notification was shown. without permission for it, or with the app's
+    //  notifications switched off, Android drops it without an error
+    var wasPosted = false
+        private set
 
     fun cancelNotification(notificationId: Int) {
         notificationManager.cancel(notificationId)
@@ -364,6 +369,9 @@ class AlertNotificationHelper(private val context: Context) {
                 // and the prompt has to step aside for a phone call
                 AreYouThereCallPause.watch(context)
             }
+
+            wasPosted = Build.VERSION.SDK_INT < Build.VERSION_CODES.N ||
+                    notificationManager.areNotificationsEnabled()
 
         } catch (e: Exception) {
             Log.e("sendNotification", "Failed sending notification?!", e)

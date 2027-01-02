@@ -49,8 +49,14 @@ object PrefKeys {
     // the texts of the last alert, in device-protected storage (see AlertSmsQueue)
     const val ALERT_SMS_QUEUE = "alert_sms_queue"
 
+    // the last alerts that the user was told about because a text failed (see notifySmsFailure)
+    const val SMS_FAILURE_NOTIFIED_ALERTS = "sms_failure_notified_alerts"
+
     // when the user was last notified about a revoked SMS permission
     const val SMS_PERMISSION_NOTIFIED_AT = "sms_permission_notified_at"
+
+    // when the user was last notified that no SIM can send SMS, in device-protected storage
+    const val NO_USABLE_SIM_NOTIFIED_AT = "no_usable_sim_notified_at"
 
     // when the user was last notified that background activity is restricted
     const val BACKGROUND_RESTRICTED_NOTIFIED_AT = "background_restricted_notified_at"

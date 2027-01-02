@@ -7,6 +7,7 @@ import android.os.Build
 import android.telephony.SmsManager
 import android.telephony.SubscriptionManager
 import android.util.Log
+import androidx.core.content.edit
 import androidx.core.net.toUri
 import io.keepalive.android.receivers.SMSSentReceiver
 
@@ -86,6 +87,49 @@ fun getSMSManager(context: Context): SmsManager? {
     }
 }
 
+// tell the user that a text failed. every alert that fails is shown again, also when an earlier
+//  one is still there, but only once: not for each contact or each time it is sent again.
+// [alertAt] tells the alerts apart. the last few are saved because the results of test alerts
+//  can overlap, and where a retry before the first unlock can read them
+@Synchronized
+fun notifySmsFailure(context: Context, alertAt: Long, title: String, text: String, notificationId: Int) {
+    val notified = getNotifiedSmsFailures(context)
+    if (alertAt.toString() in notified) return
+
+    // only counts when it was really shown, otherwise the next failure tries again
+    val notificationHelper = AlertNotificationHelper(context)
+    notificationHelper.sendNotification(title, text, notificationId, overwrite = true)
+    if (notificationHelper.wasPosted) {
+        saveNotifiedSmsFailures(context, (notified + alertAt.toString()).takeLast(10))
+    }
+}
+
+// every text went through after all. if another one of the same alert fails then that is news
+@Synchronized
+fun cancelSmsFailure(context: Context, alertAt: Long) {
+    saveNotifiedSmsFailures(context, getNotifiedSmsFailures(context) - alertAt.toString())
+    AlertNotificationHelper(context).cancelNotification(AppController.SMS_ALERT_FAILURE_NOTIFICATION_ID)
+}
+
+// a restart removes every notification, so an alert that still fails has to be shown again. the
+//  app is told about a restart before the first unlock and after it, and one that is there by
+//  then was shown in between
+@Synchronized
+fun forgetNotifiedSmsFailures(context: Context) {
+    if (AlertNotificationHelper(context)
+            .notificationExists(AppController.SMS_ALERT_FAILURE_NOTIFICATION_ID)) return
+    saveNotifiedSmsFailures(context, emptyList())
+}
+
+private fun getNotifiedSmsFailures(context: Context): List<String> =
+    getDeviceProtectedPreferences(context)
+        .getString(PrefKeys.SMS_FAILURE_NOTIFIED_ALERTS, null)?.split(",").orEmpty()
+
+private fun saveNotifiedSmsFailures(context: Context, alerts: List<String>) {
+    getDeviceProtectedPreferences(context).edit(commit = true) {
+        putString(PrefKeys.SMS_FAILURE_NOTIFIED_ALERTS, alerts.joinToString(","))
+    }
+}
 
 class AlertMessageSender @JvmOverloads constructor(
     private val context: Context,
@@ -101,7 +145,6 @@ class AlertMessageSender @JvmOverloads constructor(
     }
 
     private val prefs = getAppSharedPreferences(context)
-    private val alertNotificationHelper = AlertNotificationHelper(context)
     private val smsContacts: MutableList<SMSEmergencyContactSetting> = loadJSONSharedPreference(prefs,
         "PHONE_NUMBER_SETTINGS")
 
@@ -110,13 +153,6 @@ class AlertMessageSender @JvmOverloads constructor(
         // if this is an emulator or if the device doesn't have an active SIM plan this can be null
         if (smsManager == null) {
             DebugLogger.d("AlertMessageSender", context.getString(R.string.debug_log_failed_getting_sms_manager))
-
-            // if smsManager is null we can't send SMS so send a notification to let the user know
-            alertNotificationHelper.sendNotification(
-                context.getString(R.string.sms_service_failure_notification_title),
-                context.getString(R.string.sms_service_failure_notification_text),
-                AppController.SMS_ALERT_SENT_NOTIFICATION_ID
-            )
 
         } else {
             Log.d("AlertMessageSender", "Got SMS manager: $smsManager. " +
@@ -155,8 +191,17 @@ class AlertMessageSender @JvmOverloads constructor(
     //  sent again when it fails because the user is there to see that
     fun sendAlertMessage(testWarningMessage: String = "", alertAt: Long? = null) {
 
+        // each test alert counts as an alert of its own
+        val failureAlertAt = alertAt ?: System.currentTimeMillis()
+
         if (smsManager == null) {
-            // there is nothing more we can do so return
+            // if smsManager is null we can't send SMS so send a notification to let the user know
+            notifySmsFailure(
+                context, failureAlertAt,
+                context.getString(R.string.sms_service_failure_notification_title),
+                context.getString(R.string.sms_service_failure_notification_text),
+                AppController.SMS_ALERT_SENT_NOTIFICATION_ID
+            )
             return
         }
 
@@ -193,14 +238,15 @@ class AlertMessageSender @JvmOverloads constructor(
                     sendSms(smsManager, contact.phoneNumber, testWarningMessage)
                 }
 
-                sendSms(smsManager, contact.phoneNumber, smsContactAlertMessage(context, contact)) { sentIntent() }
+                sendSms(smsManager, contact.phoneNumber, smsContactAlertMessage(context, contact)) { sentIntent(failureAlertAt) }
 
             } catch (e: Exception) {
                 DebugLogger.d("sendAlertMessage", context.getString(R.string.debug_log_failed_sending_sms, maskPhoneNumber(contact.phoneNumber), e.localizedMessage), e)
 
                 // if we failed while sending the SMS then send a notification
                 //  to let the user know
-                alertNotificationHelper.sendNotification(
+                notifySmsFailure(
+                    context, failureAlertAt,
                     context.getString(R.string.sms_alert_failure_notification_title),
                     context.getString(R.string.sms_alert_failure_notification_text),
                     AppController.SMS_ALERT_SENT_NOTIFICATION_ID
@@ -220,12 +266,13 @@ class AlertMessageSender @JvmOverloads constructor(
             try {
                 val manager = smsManager ?: throw IllegalStateException("There is no SMS manager")
 
-                sendSms(manager, sms.phoneNumber, sms.message) { parts -> sentIntent(sms, parts) }
+                sendSms(manager, sms.phoneNumber, sms.message) { parts -> sentIntent(sms.alertAt, sms, parts) }
 
             } catch (e: Exception) {
                 DebugLogger.d("send", context.getString(R.string.debug_log_failed_sending_sms, maskPhoneNumber(sms.phoneNumber), e.localizedMessage), e)
 
-                alertNotificationHelper.sendNotification(
+                notifySmsFailure(
+                    context, sms.alertAt,
                     context.getString(R.string.sms_alert_failure_notification_title),
                     context.getString(R.string.sms_alert_failure_notification_text),
                     AppController.SMS_ALERT_FAILURE_NOTIFICATION_ID
@@ -240,13 +287,14 @@ class AlertMessageSender @JvmOverloads constructor(
 
     // what Android sends the result to. the receiver is in the manifest, so it gets there
     //  even if the app isn't running anymore by then
-    private fun sentIntent(sms: AlertSmsAttempt? = null, parts: Int = 1): PendingIntent {
+    private fun sentIntent(alertAt: Long, sms: AlertSmsAttempt? = null, parts: Int = 1): PendingIntent {
         val intent = Intent(context, SMSSentReceiver::class.java)
+        intent.putExtra(SMSSentReceiver.EXTRA_ALERT_AT, alertAt)
+
+        // the extras alone don't make it a different pending intent
+        intent.data = "keepalive-sms:$alertAt/${sms?.index}/${sms?.attempt}".toUri()
 
         if (sms != null) {
-            // the extras alone don't make it a different pending intent
-            intent.data = "keepalive-sms:${sms.alertAt}/${sms.index}/${sms.attempt}".toUri()
-            intent.putExtra(SMSSentReceiver.EXTRA_ALERT_AT, sms.alertAt)
             intent.putExtra(SMSSentReceiver.EXTRA_INDEX, sms.index)
             intent.putExtra(SMSSentReceiver.EXTRA_ATTEMPT, sms.attempt)
             intent.putExtra(SMSSentReceiver.EXTRA_PARTS, parts)

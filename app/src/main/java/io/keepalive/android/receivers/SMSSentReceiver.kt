@@ -10,11 +10,13 @@ import io.keepalive.android.AlertSmsQueue
 import io.keepalive.android.AppController
 import io.keepalive.android.DebugLogger
 import io.keepalive.android.R
+import io.keepalive.android.cancelSmsFailure
+import io.keepalive.android.notifySmsFailure
 
 /**
  * Receives how sending went for each SMS, or part of a multipart SMS, that
  * [io.keepalive.android.AlertMessageSender] sent. The ones that belong to an alert are
- * recorded in [AlertSmsQueue]. A test alert has none of the extras.
+ * recorded in [AlertSmsQueue]. A test alert only has the first of the extras.
  */
 class SMSSentReceiver : BroadcastReceiver() {
 
@@ -27,13 +29,14 @@ class SMSSentReceiver : BroadcastReceiver() {
 
     override fun onReceive(context: Context, intent: Intent) {
 
-        val isAlert = intent.hasExtra(EXTRA_ALERT_AT)
+        val isAlert = intent.hasExtra(EXTRA_INDEX)
+        val alertAt = intent.getLongExtra(EXTRA_ALERT_AT, 0L)
 
         // a multipart text has only been sent when all of its parts are
         val isSent = if (isAlert) {
             AlertSmsQueue.onResult(
                 context,
-                intent.getLongExtra(EXTRA_ALERT_AT, 0L),
+                alertAt,
                 intent.getIntExtra(EXTRA_INDEX, 0),
                 intent.getIntExtra(EXTRA_ATTEMPT, 0),
                 intent.getIntExtra(EXTRA_PARTS, 1),
@@ -52,8 +55,6 @@ class SMSSentReceiver : BroadcastReceiver() {
             else -> "Unknown error"
         }
 
-        val notificationHelper = AlertNotificationHelper(context)
-
         // if it was sent successfully
         if (resultCode == Activity.RESULT_OK) {
             DebugLogger.d("SMSSentReceiver", context.getString(R.string.debug_log_sms_sent))
@@ -62,10 +63,10 @@ class SMSSentReceiver : BroadcastReceiver() {
 
             // an earlier failure doesn't matter anymore once everyone got their text
             if (isAlert && !AlertSmsQueue.hasUnsent(context)) {
-                notificationHelper.cancelNotification(AppController.SMS_ALERT_FAILURE_NOTIFICATION_ID)
+                cancelSmsFailure(context, alertAt)
             }
 
-            notificationHelper.sendNotification(
+            AlertNotificationHelper(context).sendNotification(
                 context.getString(R.string.alert_notification_title),
                 context.getString(R.string.sms_alert_notification_text),
                 AppController.SMS_ALERT_SENT_NOTIFICATION_ID
@@ -77,7 +78,8 @@ class SMSSentReceiver : BroadcastReceiver() {
             if (isSent == null) return
 
             // if it failed then let the user know why
-            notificationHelper.sendNotification(
+            notifySmsFailure(
+                context, alertAt,
                 context.getString(R.string.sms_alert_failure_notification_title),
                 String.format(
                     context.getString(R.string.sms_alert_failure_notification_text_with_error),

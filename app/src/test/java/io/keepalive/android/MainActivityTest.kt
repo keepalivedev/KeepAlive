@@ -6,10 +6,13 @@ import android.app.AppOpsManager
 import android.app.Application
 import android.app.Dialog
 import android.app.NotificationManager
+import android.app.usage.UsageEvents
+import android.app.usage.UsageStatsManager
 import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.os.Looper
+import android.telephony.TelephonyManager
 import android.view.View
 import android.widget.TextView
 import androidx.appcompat.app.AlertDialog
@@ -19,9 +22,11 @@ import io.mockk.mockkObject
 import io.mockk.unmockkObject
 import io.keepalive.android.receivers.AlarmReceiver
 import io.keepalive.android.receivers.AreYouThereRepostReceiver
+import io.keepalive.android.testing.fakeUsageEvent
 import io.mockk.verify
 import org.junit.After
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNotEquals
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertSame
@@ -252,6 +257,93 @@ class MainActivityTest {
         }
 
         verify(atLeast = 1) { AcknowledgeAreYouThere.acknowledge(any()) }
+    }
+
+    // ---- the warning about the SIM (issue #260) ------------------------------
+
+    private fun launchMonitoring(simState: Int): MainActivity {
+        // the phone was just used and nothing else is wrong
+        shadowOf(appCtx.getSystemService(Context.USAGE_STATS_SERVICE) as UsageStatsManager).addEvent(
+            fakeUsageEvent(packageName = "android", timeStamp = System.currentTimeMillis() - 60_000L,
+                eventType = UsageEvents.Event.KEYGUARD_HIDDEN))
+        shadowOf(appCtx as Application)
+            .grantPermissions(Manifest.permission.POST_NOTIFICATIONS, Manifest.permission.SEND_SMS)
+        setUsageAccess(AppOpsManager.MODE_ALLOWED)
+        ShadowAlarmManager.setCanScheduleExactAlarms(true)
+
+        shadowOf(appCtx.packageManager).setSystemFeature(PackageManager.FEATURE_TELEPHONY, true)
+        shadowOf(appCtx.getSystemService(Context.TELEPHONY_SERVICE) as TelephonyManager)
+            .setSimState(0, simState)
+        getAppSharedPreferences(appCtx).edit()
+            .putBoolean(PrefKeys.ARE_YOU_THERE_OVERLAY_ENABLED, false)
+            .putString(PrefKeys.PHONE_NUMBER_SETTINGS,
+                """[{"phoneNumber":"5550100","alertMessage":"x","isEnabled":true,"includeLocation":false}]""")
+            .commit()
+        saveAlarmTime(inTenHours)
+
+        return launchMain().get()
+    }
+
+    private fun MainActivity.textOf(id: Int) = findViewById<TextView>(id).text.toString()
+
+    @Test fun `the main screen says so when the SIM can't send`() {
+        val activity = launchMonitoring(TelephonyManager.SIM_STATE_PIN_REQUIRED)
+
+        assertEquals(appCtx.getString(R.string.monitoring_no_usable_sim_title),
+            activity.textOf(R.id.textviewMonitoringStatus))
+        assertEquals(appCtx.getString(R.string.monitoring_no_usable_sim_message),
+            activity.textOf(R.id.textviewMonitoringMessage))
+    }
+
+    @Test fun `the main screen doesn't warn about a SIM that works or that it isn't sure about`() {
+        for (state in listOf(TelephonyManager.SIM_STATE_READY, TelephonyManager.SIM_STATE_UNKNOWN)) {
+            val activity = launchMonitoring(state)
+
+            // the line below the title is only there when nothing else is wrong
+            assertNotEquals("state $state", appCtx.getString(R.string.monitoring_no_usable_sim_title),
+                activity.textOf(R.id.textviewMonitoringStatus))
+            assertTrue(activity.textOf(R.id.textviewMonitoringMessage)
+                .startsWith(appCtx.getString(R.string.monitoring_active_message).substringBefore("%")))
+        }
+    }
+
+    // the notification from an earlier check
+    private fun postSimWarning() {
+        getDeviceProtectedPreferences(appCtx).edit()
+            .putLong(PrefKeys.NO_USABLE_SIM_NOTIFIED_AT, System.currentTimeMillis()).commit()
+        shadowOf(appCtx as Application).grantPermissions(Manifest.permission.POST_NOTIFICATIONS)
+        AlertNotificationHelper(appCtx)
+            .sendNotification("No SIM", "x", AppController.NO_USABLE_SIM_NOTIFICATION_ID)
+        assertTrue(hasSimWarning())
+    }
+
+    private fun hasSimWarning() =
+        (appCtx.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager)
+            .activeNotifications.any { it.id == AppController.NO_USABLE_SIM_NOTIFICATION_ID }
+
+    @Test fun `opening the app takes the SIM notification back, but only if the SIM works`() {
+        for (state in listOf(TelephonyManager.SIM_STATE_PIN_REQUIRED, TelephonyManager.SIM_STATE_UNKNOWN)) {
+            postSimWarning()
+            launchMonitoring(state)
+            assertTrue("state $state", hasSimWarning())
+        }
+
+        launchMonitoring(TelephonyManager.SIM_STATE_READY)
+        assertEquals(false, hasSimWarning())
+        assertEquals(0L, getDeviceProtectedPreferences(appCtx)
+            .getLong(PrefKeys.NO_USABLE_SIM_NOTIFIED_AT, 0L))
+    }
+
+    @Test fun `turning monitoring off takes the SIM notification back`() {
+        postSimWarning()
+        val activity = launchMonitoring(TelephonyManager.SIM_STATE_PIN_REQUIRED)
+        assertTrue(hasSimWarning())
+
+        // the setting is on another screen
+        getAppSharedPreferences(appCtx).edit().putBoolean(PrefKeys.ENABLED, false).commit()
+        launched.single { it.get() === activity }.pause().resume()
+
+        assertEquals(false, hasSimWarning())
     }
 
     // ---- Grant Permissions asks for one permission after another ------------

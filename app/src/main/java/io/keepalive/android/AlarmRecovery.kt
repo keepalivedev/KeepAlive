@@ -73,6 +73,7 @@ object AlarmRecovery {
 
             // an alert that is still being sent has its own alarm, whatever the state of
             //  monitoring is
+            if (source == Source.BOOT) forgetNotifiedSmsFailures(context)
             AlertSmsQueue.restoreAlarm(context)
 
             // State left by a build without the alert_sent marker has to be repaired
