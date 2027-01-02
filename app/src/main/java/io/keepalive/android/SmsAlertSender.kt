@@ -6,6 +6,7 @@ import android.content.Intent
 import android.os.Build
 import android.telephony.SmsManager
 import android.telephony.SubscriptionManager
+import android.telephony.TelephonyManager
 import android.util.Log
 import androidx.core.content.edit
 import androidx.core.net.toUri
@@ -34,6 +35,42 @@ fun getDefaultSmsSubscriptionId(context: Context): Int {
     }
 }
 
+// with more than one SIM and none of them set for SMS ("Ask every time"), Android 10 and later
+//  ask which one to use if the app is in the foreground and otherwise don't send the text at
+//  all. nobody is there to be asked during an alert, so name a SIM instead.
+// this doesn't need READ_PHONE_STATE, which we don't have if we are just sending SMS
+private fun chooseSimIfNoneIsSet(context: Context, smsManager: SmsManager?): SmsManager? {
+    if (smsManager == null || Build.VERSION.SDK_INT < Build.VERSION_CODES.Q) return smsManager
+
+    return try {
+        // with a single SIM Android uses that one by itself
+        if (smsManager.subscriptionId != SubscriptionManager.INVALID_SUBSCRIPTION_ID) return smsManager
+
+        val telephonyManager = context.getSystemService(TelephonyManager::class.java)
+        val subscriptionManager = context.getSystemService(SubscriptionManager::class.java)
+
+        // the first SIM that is ready. if none is, as in airplane mode, still name one: then the
+        //  error says that the radio is off and the text is retried for longer
+        val subscriptionId = (0 until telephonyManager.phoneCount)
+            .sortedByDescending { telephonyManager.getSimState(it) == TelephonyManager.SIM_STATE_READY }
+            .firstNotNullOfOrNull { slot ->
+                subscriptionManager.getSubscriptionIds(slot)
+                    ?.firstOrNull { SubscriptionManager.isValidSubscriptionId(it) }
+            } ?: return smsManager
+
+        DebugLogger.d("sendAlertMessage", context.getString(R.string.debug_log_getting_default_sms_manager_for_sub_id, subscriptionId))
+
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+            smsManager.createForSubscriptionId(subscriptionId)
+        } else {
+            SmsManager.getSmsManagerForSubscriptionId(subscriptionId)
+        }
+    } catch (e: Exception) {
+        DebugLogger.d("sendAlertMessage", context.getString(R.string.debug_log_exception_while_getting_sms_manager, e.localizedMessage), e)
+        smsManager
+    }
+}
+
 fun getSMSManager(context: Context): SmsManager? {
     return try {
 
@@ -54,7 +91,7 @@ fun getSMSManager(context: Context): SmsManager? {
             if (subscriptionId == SubscriptionManager.INVALID_SUBSCRIPTION_ID) {
 
                 DebugLogger.d("sendAlertMessage", context.getString(R.string.debug_log_getting_sms_manager_with_context))
-                context.getSystemService(SmsManager::class.java)
+                chooseSimIfNoneIsSet(context, context.getSystemService(SmsManager::class.java))
             } else {
 
                 DebugLogger.d("sendAlertMessage", context.getString(R.string.debug_log_getting_sms_manager_with_sub_id, subscriptionId))
@@ -66,7 +103,7 @@ fun getSMSManager(context: Context): SmsManager? {
                 DebugLogger.d("sendAlertMessage", context.getString(R.string.debug_log_getting_default_sms_manager))
 
                 // the deprecation details here have good info on the single vs multi-sim situations
-                SmsManager.getDefault()
+                chooseSimIfNoneIsSet(context, SmsManager.getDefault())
 
             } else {
                 DebugLogger.d("sendAlertMessage", context.getString(R.string.debug_log_getting_default_sms_manager_for_sub_id, subscriptionId))
