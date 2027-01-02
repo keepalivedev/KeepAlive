@@ -172,13 +172,31 @@ fun canSimSendSms(context: Context): Boolean? {
     }
 }
 
+// remove the notification about the SIM once there is no reason for it anymore: the SIM works
+//  again, or nothing needs it. the next time it doesn't work is then said right away
+fun takeBackSimWarning(context: Context) {
+    val statePrefs = getDeviceProtectedPreferences(context)
+    if (statePrefs.getLong(PrefKeys.NO_USABLE_SIM_NOTIFIED_AT, 0L) == 0L) return
+
+    val prefs = getAppSharedPreferences(context)
+    if (prefs.getBoolean(PrefKeys.ENABLED, false) && hasEnabledSmsContact(prefs) &&
+        canSimSendSms(context) != true
+    ) {
+        return
+    }
+
+    statePrefs.edit { putLong(PrefKeys.NO_USABLE_SIM_NOTIFIED_AT, 0L) }
+    AlertNotificationHelper(context).cancelNotification(AppController.NO_USABLE_SIM_NOTIFICATION_ID)
+}
+
 // the state of the SIM that an alert is sent with, or of every slot if that one isn't known
 private fun getSmsSimStates(context: Context): List<Int> {
     val telephonyManager = context.getSystemService(Context.TELEPHONY_SERVICE) as? TelephonyManager
         ?: return emptyList()
 
     val subscriptionId = getDefaultSmsSubscriptionId(context)
-    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.N &&
+    // before Android 8 this gives the state of the default SIM, whichever one is asked about
+    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O &&
         subscriptionId != SubscriptionManager.INVALID_SUBSCRIPTION_ID
     ) {
         val state = telephonyManager.createForSubscriptionId(subscriptionId).simState

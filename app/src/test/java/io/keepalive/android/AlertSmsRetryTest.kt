@@ -841,6 +841,35 @@ class AlertSmsRetryTest {
         assertEquals(emptySet<Int>(), postedIds())
     }
 
+    @Test fun `a failure that could not be shown is shown when it can be`() {
+        sendAlert()
+        shadowOf(nm).setNotificationsEnabled(false)
+        report(sent.last(), SmsManager.RESULT_ERROR_NO_SERVICE)
+
+        // Android drops it, the shadow doesn't
+        nm.cancelAll()
+        shadowOf(nm).setNotificationsEnabled(true)
+
+        fireRetry()
+        report(sent.last(), SmsManager.RESULT_ERROR_NO_SERVICE)
+        assertNotNull(failure())
+    }
+
+    @Test
+    @Config(sdk = [36])
+    fun `a failure is shown once the permission for it is granted`() {
+        val app = shadowOf(appCtx as Application)
+        sendAlert()
+        app.denyPermissions(Manifest.permission.POST_NOTIFICATIONS)
+        report(sent.last(), SmsManager.RESULT_ERROR_NO_SERVICE)
+        assertNull(failure())
+
+        app.grantPermissions(Manifest.permission.POST_NOTIFICATIONS)
+        fireRetry()
+        report(sent.last(), SmsManager.RESULT_ERROR_NO_SERVICE)
+        assertNotNull(failure())
+    }
+
     @Test fun `a text that can't even be handed over counts the same`() {
         every { sms.sendTextMessage(any(), any(), any(), any(), any()) } throws SecurityException("no")
         seedContacts(contact(ann), contact(bob))
@@ -903,6 +932,46 @@ class AlertSmsRetryTest {
 
         assertEquals("only the retry", 1, shadowAlarm.scheduledAlarms.size)
         assertEquals(1, fireRetry().size)
+    }
+
+    @Test fun `an alert that still fails after a restart is shown again, once`() {
+        sendAlert()
+        report(sent.single(), SmsManager.RESULT_ERROR_NO_SERVICE)
+
+        // no notification survives a restart
+        nm.cancelAll()
+        AlarmRecovery.restore(appCtx, AlarmRecovery.Source.BOOT)
+
+        fireRetry()
+        report(sent.last(), SmsManager.RESULT_ERROR_NO_SERVICE)
+        assertNotNull(failure())
+
+        // anything else that restores the alarm is not a restart
+        nm.cancelAll()
+        for (source in AlarmRecovery.Source.entries - AlarmRecovery.Source.BOOT) {
+            AlarmRecovery.restore(appCtx, source)
+            fireRetry()
+            report(sent.last(), SmsManager.RESULT_ERROR_NO_SERVICE)
+            assertNull("$source", failure())
+        }
+    }
+
+    // Android says that it restarted before the first unlock and again after it
+    @Test fun `a failure from before the first unlock isn't shown again after it`() {
+        sendAlert()
+        report(sent.single(), SmsManager.RESULT_ERROR_NO_SERVICE)
+        nm.cancelAll()
+        AlarmRecovery.restore(appCtx, AlarmRecovery.Source.BOOT)
+        fireRetry()
+        report(sent.last(), SmsManager.RESULT_ERROR_NO_SERVICE)
+        val beforeUnlock = failure()
+        assertNotNull(beforeUnlock)
+
+        AlarmRecovery.restore(appCtx, AlarmRecovery.Source.BOOT)
+        fireRetry()
+        report(sent.last(), SmsManager.RESULT_ERROR_NO_SERVICE)
+
+        assertSame(beforeUnlock, failure())
     }
 
     @Test fun `the watchdog does not put off a retry that is due`() {

@@ -155,6 +155,16 @@ class CanSimSendSmsTest {
         assertEquals(false, canSimSendSms(appCtx))
     }
 
+    @Test
+    @Config(sdk = [25])
+    fun `Android 7 gives the state of the SIM for calls, even when asked about the other one`() {
+        for (state in listOf(TelephonyManager.SIM_STATE_PIN_REQUIRED, TelephonyManager.SIM_STATE_READY)) {
+            setSlots(TelephonyManager.SIM_STATE_PIN_REQUIRED, TelephonyManager.SIM_STATE_READY)
+            setSmsSim(state)
+            assertNull("state $state", canSimSendSms(appCtx))
+        }
+    }
+
     // ---- states that pass --------------------------------------------------
 
     @Test fun `a SIM that is still missing right after a start can turn up`() {

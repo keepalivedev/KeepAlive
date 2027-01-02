@@ -95,9 +95,13 @@ fun getSMSManager(context: Context): SmsManager? {
 fun notifySmsFailure(context: Context, alertAt: Long, title: String, text: String, notificationId: Int) {
     val notified = getNotifiedSmsFailures(context)
     if (alertAt.toString() in notified) return
-    saveNotifiedSmsFailures(context, (notified + alertAt.toString()).takeLast(10))
 
-    AlertNotificationHelper(context).sendNotification(title, text, notificationId, overwrite = true)
+    // only counts when it was really shown, otherwise the next failure tries again
+    val notificationHelper = AlertNotificationHelper(context)
+    notificationHelper.sendNotification(title, text, notificationId, overwrite = true)
+    if (notificationHelper.wasPosted) {
+        saveNotifiedSmsFailures(context, (notified + alertAt.toString()).takeLast(10))
+    }
 }
 
 // every text went through after all. if another one of the same alert fails then that is news
@@ -105,6 +109,16 @@ fun notifySmsFailure(context: Context, alertAt: Long, title: String, text: Strin
 fun cancelSmsFailure(context: Context, alertAt: Long) {
     saveNotifiedSmsFailures(context, getNotifiedSmsFailures(context) - alertAt.toString())
     AlertNotificationHelper(context).cancelNotification(AppController.SMS_ALERT_FAILURE_NOTIFICATION_ID)
+}
+
+// a restart removes every notification, so an alert that still fails has to be shown again. the
+//  app is told about a restart before the first unlock and after it, and one that is there by
+//  then was shown in between
+@Synchronized
+fun forgetNotifiedSmsFailures(context: Context) {
+    if (AlertNotificationHelper(context)
+            .notificationExists(AppController.SMS_ALERT_FAILURE_NOTIFICATION_ID)) return
+    saveNotifiedSmsFailures(context, emptyList())
 }
 
 private fun getNotifiedSmsFailures(context: Context): List<String> =

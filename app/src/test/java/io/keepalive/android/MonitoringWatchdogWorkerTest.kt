@@ -1,6 +1,8 @@
 package io.keepalive.android
 
 import android.content.Context
+import android.content.pm.PackageManager
+import android.telephony.TelephonyManager
 import androidx.test.core.app.ApplicationProvider
 import androidx.work.testing.TestListenableWorkerBuilder
 import com.google.gson.Gson
@@ -18,6 +20,7 @@ import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
+import org.robolectric.Shadows.shadowOf
 
 /**
  * Tests the watchdog's decision to re-arm, via [AlarmRecovery] with
@@ -81,6 +84,26 @@ class MonitoringWatchdogWorkerTest {
         runWorker()
 
         verify(exactly = 0) { setAlarm(any(), any(), any(), any(), any()) }
+    }
+
+    // the next alarm can be days away, and the SIM's PIN is entered right after a restart
+    @Test fun `takes the warning about the SIM back once it works`() {
+        val telephony = shadowOf(appCtx.getSystemService(Context.TELEPHONY_SERVICE) as TelephonyManager)
+        shadowOf(appCtx.packageManager).setSystemFeature(PackageManager.FEATURE_TELEPHONY, true)
+        getAppSharedPreferences(appCtx).edit().putString(PrefKeys.PHONE_NUMBER_SETTINGS,
+            """[{"phoneNumber":"5550100","alertMessage":"x","isEnabled":true,"includeLocation":false}]""").commit()
+        getDeviceProtectedPreferences(appCtx).edit()
+            .putLong(PrefKeys.NO_USABLE_SIM_NOTIFIED_AT, 1L).commit()
+        setSavedAlarm(minutesFromNow(600))
+
+        telephony.setSimState(0, TelephonyManager.SIM_STATE_PIN_REQUIRED)
+        runWorker()
+        verify(exactly = 0) { anyConstructed<AlertNotificationHelper>().cancelNotification(any()) }
+
+        telephony.setSimState(0, TelephonyManager.SIM_STATE_READY)
+        runWorker()
+        verify(exactly = 1) { anyConstructed<AlertNotificationHelper>()
+            .cancelNotification(AppController.NO_USABLE_SIM_NOTIFICATION_ID) }
     }
 
     @Test fun `does nothing while the next alarm is still in the future`() {

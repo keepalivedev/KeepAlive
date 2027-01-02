@@ -26,6 +26,8 @@ import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotEquals
+import org.junit.Assert.assertNotSame
+import org.junit.Assert.assertSame
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
@@ -400,6 +402,47 @@ class AlarmReceiverTest {
             .commit()
         checkWithSim(TelephonyManager.SIM_STATE_PIN_REQUIRED)
         assertTrue("it is said again the next day", hasSimNotification())
+    }
+
+    @Test fun `a locked SIM is said again the next day when the first notification is still there`() {
+        fun notification() =
+            shadowOf(nm).getNotification(null, AppController.NO_USABLE_SIM_NOTIFICATION_ID)
+        seedSmsContact()
+        checkWithSim(TelephonyManager.SIM_STATE_PIN_REQUIRED)
+        val first = notification()
+
+        checkWithSim(TelephonyManager.SIM_STATE_PIN_REQUIRED)
+        assertSame("not within 24h", first, notification())
+
+        getDeviceProtectedPreferences(appCtx).edit()
+            .putLong("no_usable_sim_notified_at", System.currentTimeMillis() - 25 * 60 * 60_000L)
+            .commit()
+        checkWithSim(TelephonyManager.SIM_STATE_PIN_REQUIRED)
+        assertNotSame("Android only makes a sound for a new one", first, notification())
+    }
+
+    @Test fun `a warning about the SIM that could not be shown doesn't count`() {
+        seedSmsContact()
+        shadowOf(nm).setNotificationsEnabled(false)
+        checkWithSim(TelephonyManager.SIM_STATE_PIN_REQUIRED)
+        assertEquals(0L, simNotifiedAt())
+
+        // Android drops it, the shadow doesn't
+        nm.cancelAll()
+        shadowOf(nm).setNotificationsEnabled(true)
+        checkWithSim(TelephonyManager.SIM_STATE_PIN_REQUIRED)
+        assertTrue(hasSimNotification())
+    }
+
+    @Test fun `without an SMS contact the warning about the SIM is taken back`() {
+        seedSmsContact()
+        checkWithSim(TelephonyManager.SIM_STATE_PIN_REQUIRED)
+
+        seedSmsContact("[]")
+        checkWithSim(TelephonyManager.SIM_STATE_PIN_REQUIRED)
+
+        assertFalse(hasSimNotification())
+        assertEquals(0L, simNotifiedAt())
     }
 
     @Test fun `a SIM that works again takes the warning back and the next failure notifies at once`() {

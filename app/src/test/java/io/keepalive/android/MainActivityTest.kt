@@ -307,6 +307,45 @@ class MainActivityTest {
         }
     }
 
+    // the notification from an earlier check
+    private fun postSimWarning() {
+        getDeviceProtectedPreferences(appCtx).edit()
+            .putLong(PrefKeys.NO_USABLE_SIM_NOTIFIED_AT, System.currentTimeMillis()).commit()
+        shadowOf(appCtx as Application).grantPermissions(Manifest.permission.POST_NOTIFICATIONS)
+        AlertNotificationHelper(appCtx)
+            .sendNotification("No SIM", "x", AppController.NO_USABLE_SIM_NOTIFICATION_ID)
+        assertTrue(hasSimWarning())
+    }
+
+    private fun hasSimWarning() =
+        (appCtx.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager)
+            .activeNotifications.any { it.id == AppController.NO_USABLE_SIM_NOTIFICATION_ID }
+
+    @Test fun `opening the app takes the SIM notification back, but only if the SIM works`() {
+        for (state in listOf(TelephonyManager.SIM_STATE_PIN_REQUIRED, TelephonyManager.SIM_STATE_UNKNOWN)) {
+            postSimWarning()
+            launchMonitoring(state)
+            assertTrue("state $state", hasSimWarning())
+        }
+
+        launchMonitoring(TelephonyManager.SIM_STATE_READY)
+        assertEquals(false, hasSimWarning())
+        assertEquals(0L, getDeviceProtectedPreferences(appCtx)
+            .getLong(PrefKeys.NO_USABLE_SIM_NOTIFIED_AT, 0L))
+    }
+
+    @Test fun `turning monitoring off takes the SIM notification back`() {
+        postSimWarning()
+        val activity = launchMonitoring(TelephonyManager.SIM_STATE_PIN_REQUIRED)
+        assertTrue(hasSimWarning())
+
+        // the setting is on another screen
+        getAppSharedPreferences(appCtx).edit().putBoolean(PrefKeys.ENABLED, false).commit()
+        launched.single { it.get() === activity }.pause().resume()
+
+        assertEquals(false, hasSimWarning())
+    }
+
     // ---- Grant Permissions asks for one permission after another ------------
 
     private fun setUsageAccess(mode: Int) =

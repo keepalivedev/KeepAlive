@@ -282,6 +282,9 @@ class MainActivity : AppCompatActivity() {
         //  the permissions button and set a message
         adjustPermissionsComponents(needPermissions)
 
+        // so that the notification doesn't say something else than this screen
+        takeBackSimWarning(this)
+
         // update the text views and buttons based on preferences
         updateStatusTextViews(needPermissions)
         updateTestAlertTextViews(needPermissions)

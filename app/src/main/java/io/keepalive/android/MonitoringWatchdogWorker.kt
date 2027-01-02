@@ -36,6 +36,10 @@ class MonitoringWatchdogWorker(
     override fun doWork(): Result {
         try {
             AlarmRecovery.restore(applicationContext, AlarmRecovery.Source.WATCHDOG)
+
+            // the next alarm can be days away, and a warning that is wrong by then teaches
+            //  the user to ignore it
+            takeBackSimWarning(applicationContext)
         } catch (e: Exception) {
             // never let the watchdog crash the process it is meant to protect
             Log.e(TAG, "Error running monitoring watchdog", e)
